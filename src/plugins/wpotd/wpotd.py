@@ -20,6 +20,7 @@ Flow:
 5. Download the image from the URL. (_download_image)
 6. Optionally resize the image to fit the device dimensions. (_shrink_to_fit))
 """
+from version import USER_AGENT
 
 from plugins.base_plugin.base_plugin import BasePlugin
 from PIL import Image, UnidentifiedImageError
@@ -34,7 +35,7 @@ from typing import Dict, Any
 logger = logging.getLogger(__name__)
 
 class Wpotd(BasePlugin):
-    HEADERS = {'User-Agent': 'InkyPi/1.0 (https://github.com/fatihak/InkyPi/)'}
+    HEADERS = {'User-Agent': USER_AGENT}
     API_URL = "https://en.wikipedia.org/w/api.php"
 
     def generate_settings_template(self) -> Dict[str, Any]:

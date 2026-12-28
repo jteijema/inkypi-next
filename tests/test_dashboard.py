@@ -28,7 +28,7 @@ def client(monkeypatch, tmp_path):
 def test_version_and_navigation(client, path):
     response = client.get(path)
     assert response.status_code == 200
-    assert f"Frame v{VERSION}" in response.text
+    assert f"InkyPi Next <small>v{VERSION}</small>" in response.text
     assert '<nav aria-label="Main">' in response.text
 
 

@@ -18,6 +18,7 @@ Usage:
 import requests
 import logging
 from typing import Optional
+from version import USER_AGENT
 
 logger = logging.getLogger(__name__)
 
@@ -41,7 +42,7 @@ def get_http_session() -> requests.Session:
 
         # Set common headers for all InkyPi requests
         _HTTP_SESSION.headers.update({
-            'User-Agent': 'InkyPi/1.0 (https://github.com/fatihak/InkyPi/)'
+            'User-Agent': USER_AGENT
         })
 
         # Configure connection pool

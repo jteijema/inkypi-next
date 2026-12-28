@@ -9,6 +9,7 @@ and high-performance strategies on capable devices (Pi 3/4).
 from PIL import Image, ImageOps
 from io import BytesIO
 from utils.http_client import get_http_session
+from version import USER_AGENT
 import logging
 import gc
 import psutil
@@ -55,7 +56,7 @@ class AdaptiveImageLoader:
 
     # Default headers to avoid 403 errors from sites that block requests without User-Agent
     DEFAULT_HEADERS = {
-        'User-Agent': 'InkyPi/1.0 (https://github.com/fatihak/InkyPi/) Python-requests'
+        'User-Agent': f'{USER_AGENT} Python-requests'
     }
 
     def __init__(self):
