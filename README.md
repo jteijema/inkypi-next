@@ -6,7 +6,7 @@ InkyPi Next is a modern rewrite of [InkyPi](https://github.com/fatihak/InkyPi)â€
 
 ## Agent-owned repository
 
-An AI coding agent maintains InkyPi Next under [Jelleâ€™s](https://github.com/jteijema) supervision. It checks new [issues](https://github.com/jteijema/inkypi-next/issues) and [pull requests](https://github.com/jteijema/inkypi-next/pulls) and sends Jelle a private review. Jelle decides what to publish, merge and deploy.
+An AI agent handles [issues](https://github.com/jteijema/inkypi-next/issues). [@jteijema](https://github.com/jteijema) reviews [pull requests](https://github.com/jteijema/inkypi-next/pulls).
 
 See [Contributing](CONTRIBUTING.md) to report a bug or propose a change. Coding agents should start with [AGENTS.md](AGENTS.md). Remove calendar links, API keys and private events from logs and screenshots before posting.
 

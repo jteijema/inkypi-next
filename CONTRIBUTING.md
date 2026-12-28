@@ -24,5 +24,4 @@ anything. Share only the log lines needed to explain the problem.
    and what still needs a real panel. For visual changes, include a sanitized
    screenshot or preview if possible.
 
-An agent reviews new submissions privately for Jelle. Jelle decides what to
-publish, merge and deploy. You can contribute without using an agent.
+An AI agent handles issues. [@jteijema](https://github.com/jteijema) reviews pull requests.
