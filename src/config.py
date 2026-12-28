@@ -1,6 +1,8 @@
 import os
 import json
 import logging
+import tempfile
+import threading
 from dotenv import load_dotenv
 from model import PlaylistManager, RefreshInfo
 
@@ -20,6 +22,7 @@ class Config:
     plugin_image_dir = os.path.join(BASE_DIR, "static", "images", "plugins")
 
     def __init__(self):
+        self._write_lock = threading.Lock()
         self.config = self.read_config()
         self.plugins_list = self.read_plugins_list()
         self.playlist_manager = self.load_playlist_manager()
@@ -30,8 +33,6 @@ class Config:
         logger.debug(f"Reading device config from {self.config_file}")
         with open(self.config_file) as f:
             config = json.load(f)
-
-        logger.debug("Loaded config:\n%s", json.dumps(config, indent=3))
 
         return config
 
@@ -55,10 +56,20 @@ class Config:
     def write_config(self):
         """Updates the cached config from the model objects and writes to the config file."""
         logger.debug(f"Writing device config to {self.config_file}")
-        self.update_value("playlist_config", self.playlist_manager.to_dict())
-        self.update_value("refresh_info", self.refresh_info.to_dict())
-        with open(self.config_file, 'w') as outfile:
-            json.dump(self.config, outfile, indent=4)
+        # A failed write must leave the previous calendar and schedule readable.
+        with self._write_lock:
+            self.update_value("playlist_config", self.playlist_manager.to_dict())
+            self.update_value("refresh_info", self.refresh_info.to_dict())
+            directory = os.path.dirname(self.config_file)
+            with tempfile.NamedTemporaryFile(mode="w", dir=directory, delete=False) as out:
+                try:
+                    json.dump(self.config, out, indent=4)
+                    out.flush()
+                    os.fsync(out.fileno())
+                    os.replace(out.name, self.config_file)
+                finally:
+                    if os.path.exists(out.name):
+                        os.unlink(out.name)
 
     def get_config(self, key=None, default={}):
         """Gets the value of a specific configuration key or returns the entire config if none provided."""
