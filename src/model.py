@@ -153,7 +153,7 @@ class PlaylistManager:
     @staticmethod
     def should_refresh(latest_refresh, interval_seconds, current_time):
         """Determines whether a refresh should occur on the interval and latest refresh time."""
-        if not latest_refresh:
+        if not latest_refresh or (current_time.tzinfo and not latest_refresh.tzinfo):
             return True  # No previous refresh, so it's time to refresh
 
         return (current_time - latest_refresh) >= timedelta(seconds=interval_seconds)
@@ -290,7 +290,7 @@ class PluginInstance:
     def should_refresh(self, current_time):
         """Checks whether the plugin should be refreshed based on its refresh settings and the current time."""
         latest_refresh_dt = self.get_latest_refresh_dt()
-        if not latest_refresh_dt:
+        if not latest_refresh_dt or (current_time.tzinfo and not latest_refresh_dt.tzinfo):
             return True
 
         # Check for interval-based refresh

@@ -88,15 +88,15 @@ register_heif_opener()
 
 if __name__ == '__main__':
 
-    # start the background refresh task
-    refresh_task.start()
-
     # display default inkypi image on startup
     if device_config.get_config("startup") is True:
         logger.info("Startup flag is set, displaying startup image")
         img = generate_startup_image(device_config.get_resolution())
         display_manager.display_image(img)
         device_config.update_value("startup", False, write=True)
+
+    # Finish the splash screen before the scheduler can write to the panel.
+    refresh_task.start()
 
     try:
         # Run the Flask app

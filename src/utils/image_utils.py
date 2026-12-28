@@ -10,6 +10,19 @@ import shutil
 
 logger = logging.getLogger(__name__)
 
+
+def save_png(image, path):
+    """Keep the previous preview available until the new PNG is complete."""
+    with tempfile.NamedTemporaryFile(dir=os.path.dirname(path), delete=False) as out:
+        try:
+            image.save(out, format="PNG")
+            out.flush()
+            os.replace(out.name, path)
+        finally:
+            if os.path.exists(out.name):
+                os.unlink(out.name)
+
+
 def get_image(image_url):
     response = requests.get(image_url, timeout=30)
     img = None

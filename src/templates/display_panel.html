@@ -10,6 +10,9 @@
 <div class="summary">
     <p class="eyebrow">{{ config.name }} · {{ config.resolution|join(' × ') }}</p>
     <h1 class="display-title">{{ last.plugin_instance or last.plugin_id or 'Set up your frame' }}</h1>
+    {% if failed %}
+    <p class="danger" role="alert">The last refresh failed. Check the <a href="{{ url_for('settings.settings_page') }}">device log</a> for details.</p>
+    {% endif %}
     {% if last.refresh_time %}
     <dl>
         {% if last.playlist %}<div><dt>Playlist</dt><dd>{{ last.playlist }}</dd></div>{% endif %}

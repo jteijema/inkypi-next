@@ -6,7 +6,7 @@ import psutil
 import pytz
 from datetime import datetime, timezone
 from plugins.plugin_registry import get_plugin_instance
-from utils.image_utils import compute_image_hash
+from utils.image_utils import compute_image_hash, save_png
 from model import RefreshInfo, PlaylistManager
 from PIL import Image
 
@@ -28,6 +28,7 @@ class RefreshTask:
         self.refresh_event = threading.Event()
         self.refresh_event.set()
         self.refresh_result = {}
+        self.last_attempt_failed = False
 
     def start(self):
         """Starts the background thread for refreshing the display."""
@@ -70,13 +71,18 @@ class RefreshTask:
         Exceptions:
         - Captures and logs any unexpected errors during execution to prevent the thread from exiting.
         """
+        first_check = True
         while True:
             try:
                 with self.condition:
+                    if not self.running:
+                        break
                     sleep_time = self.device_config.get_config("plugin_cycle_interval_seconds", default=60*60)
-
-                    # Wait for sleep_time or until notified
-                    self.condition.wait(timeout=sleep_time)
+                    if first_check:
+                        first_check = False
+                        sleep_time = self._startup_delay(sleep_time)
+                    if sleep_time and not self.manual_update_request:
+                        self.condition.wait(timeout=sleep_time)
                     self.refresh_result = {}
                     self.refresh_event.clear()
 
@@ -108,8 +114,7 @@ class RefreshTask:
                     if refresh_action:
                         plugin_config = self.device_config.get_plugin(refresh_action.get_plugin_id())
                         if plugin_config is None:
-                            logger.error(f"Plugin config not found for '{refresh_action.get_plugin_id()}'.")
-                            continue
+                            raise RuntimeError(f"Plugin not installed: {refresh_action.get_plugin_id()}")
                         plugin = get_plugin_instance(plugin_config)
                         image = refresh_action.execute(plugin, self.device_config, current_dt)
                         image_hash = compute_image_hash(image)
@@ -117,7 +122,7 @@ class RefreshTask:
                         refresh_info = refresh_action.get_refresh_info()
                         refresh_info.update({"refresh_time": current_dt.isoformat(), "image_hash": image_hash})
                         # check if image is the same as current image
-                        if image_hash != latest_refresh.image_hash:
+                        if image_hash != latest_refresh.image_hash or not os.path.exists(self.device_config.current_image_file):
                             logger.info(f"Updating display. | refresh_info: {refresh_info}")
                             self.display_manager.display_image(image, image_settings=plugin.config.get("image_settings", []))
                         else:
@@ -126,12 +131,22 @@ class RefreshTask:
                         # update latest refresh data in the device config
                         self.device_config.refresh_info = RefreshInfo(**refresh_info)
                         self.device_config.write_config()
+                        self.last_attempt_failed = False
 
             except Exception as e:
+                self.last_attempt_failed = True
                 logger.exception('Exception during refresh')
                 self.refresh_result["exception"] = e  # Capture exception
             finally:
                 self.refresh_event.set()
+
+    def _startup_delay(self, interval):
+        """Resume the saved cycle after a restart, immediately if overdue."""
+        last = self.device_config.get_refresh_info().get_refresh_datetime()
+        if not last or not last.tzinfo:
+            return 0
+        elapsed = (self._get_current_datetime() - last).total_seconds()
+        return max(0, min(interval, interval - elapsed))
 
     def manual_update(self, refresh_action):
         """Manually triggers an update for the specified plugin id and plugin settings by notifying the background process."""
@@ -147,7 +162,7 @@ class RefreshTask:
             if self.refresh_result.get("exception"):
                 raise self.refresh_result.get("exception")
         else:
-            logger.warning("Background refresh task is not running, unable to do a manual update")
+            raise RuntimeError("The refresh service is stopped.")
 
     def signal_config_change(self):
         """Notify the background thread that config has changed (e.g., interval updated)."""
@@ -273,11 +288,11 @@ class PlaylistRefresh(RefreshAction):
         plugin_image_path = os.path.join(device_config.plugin_image_dir, self.plugin_instance.get_image_path())
 
         # Check if a refresh is needed based on the plugin instance's criteria
-        if self.plugin_instance.should_refresh(current_dt) or self.force:
+        if self.force or not os.path.isfile(plugin_image_path) or self.plugin_instance.should_refresh(current_dt):
             logger.info(f"Refreshing plugin instance. | plugin_instance: '{self.plugin_instance.name}'") 
             # Generate a new image
             image = plugin.generate_image(self.plugin_instance.settings, device_config)
-            image.save(plugin_image_path)
+            save_png(image, plugin_image_path)
             self.plugin_instance.latest_refresh_time = current_dt.isoformat()
         else:
             logger.info(f"Not time to refresh plugin instance, using latest image. | plugin_instance: {self.plugin_instance.name}.")

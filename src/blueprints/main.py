@@ -19,6 +19,7 @@ def _display_context(device):
                      if p.plugin_id == "calendar"), None)
     image = device.current_image_file
     return dict(config=device.get_config(), last=last, item=item, calendar=calendar,
+                failed=current_app.config["REFRESH_TASK"].last_attempt_failed,
                 image_version=os.stat(image).st_mtime_ns if os.path.isfile(image) else None)
 
 

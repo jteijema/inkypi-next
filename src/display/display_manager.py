@@ -2,7 +2,7 @@ import fnmatch
 import json
 import logging
 
-from utils.image_utils import resize_image, change_orientation, apply_image_enhancement
+from utils.image_utils import resize_image, change_orientation, apply_image_enhancement, save_png
 from display.mock_display import MockDisplay
 
 logger = logging.getLogger(__name__)
@@ -70,9 +70,7 @@ class DisplayManager:
         if not hasattr(self, "display"):
             raise ValueError("No valid display instance initialized.")
         
-        # Save the image
-        logger.info(f"Saving image to {self.device_config.current_image_file}")
-        image.save(self.device_config.current_image_file)
+        preview = image
 
         # Resize and adjust orientation
         image = change_orientation(image, self.device_config.get_config("orientation"))
@@ -82,3 +80,4 @@ class DisplayManager:
 
         # Pass to the concrete instance to render to the device.
         self.display.display_image(image, image_settings)
+        save_png(preview, self.device_config.current_image_file)
