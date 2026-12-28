@@ -2,6 +2,7 @@ from flask import Blueprint, request, jsonify, current_app, render_template
 from utils.time_utils import calculate_seconds
 import json
 from datetime import datetime, timedelta
+import pytz
 import os
 import logging
 from utils.app_utils import resolve_path, handle_request_files, parse_form
@@ -74,8 +75,13 @@ def playlists():
     refresh_info = device_config.get_refresh_info()
     plugins_list = device_config.get_plugins()
 
+    zone = device_config.get_config("timezone", default="UTC")
+    selected = playlist_manager.determine_active_playlist(datetime.now(pytz.timezone(zone)))
     return render_template(
         'playlist.html',
+        selected=selected,
+        zone=zone,
+        cycle_minutes=device_config.get_config("plugin_cycle_interval_seconds", default=3600) // 60,
         playlist_config=playlist_manager.to_dict(),
         refresh_info=refresh_info.to_dict(),
         plugins={p["id"]: p for p in plugins_list}
@@ -93,8 +99,8 @@ def create_playlist():
 
     if not playlist_name or not playlist_name.strip():
         return jsonify({"error": "Playlist name is required"}), 400
-    if not start_time or not end_time:
-        return jsonify({"error": "Start time and End time are required"}), 400
+    if not valid_window(start_time, end_time):
+        return jsonify({"error": "Choose different start and end times. For all day, use 00:00 to 24:00."}), 400
 
     try:
         playlist = playlist_manager.get_playlist(playlist_name)
@@ -127,6 +133,10 @@ def update_playlist(playlist_name):
     end_time = data.get("end_time")
     if not new_name or not start_time or not end_time:
         return jsonify({"success": False, "error": "Missing required fields"}), 400
+    if not valid_window(start_time, end_time):
+        return jsonify({"error": "Choose different start and end times. For all day, use 00:00 to 24:00."}), 400
+    if new_name != playlist_name and playlist_manager.get_playlist(new_name):
+        return jsonify({"error": "A playlist already uses that name."}), 400
 
     playlist = playlist_manager.get_playlist(playlist_name)
     if not playlist:
@@ -134,7 +144,11 @@ def update_playlist(playlist_name):
 
     result = playlist_manager.update_playlist(playlist_name, new_name, start_time, end_time)
     if not result:
-        return jsonify({"error": "Failed to delete playlist"}), 500
+        return jsonify({"error": "Couldn’t update the playlist."}), 500
+    if device_config.refresh_info.playlist == playlist_name:
+        device_config.refresh_info.playlist = new_name
+    if playlist_manager.active_playlist == playlist_name:
+        playlist_manager.active_playlist = new_name
     device_config.write_config()
 
     return jsonify({"success": True, "message": f"Updated playlist '{playlist_name}'!"})
@@ -161,6 +175,14 @@ def delete_playlist(playlist_name):
 
     return jsonify({"success": True, "message": f"Deleted playlist '{playlist_name}'!"})
 
+def valid_window(start, end):
+    try:
+        return (start != end and datetime.strptime(start, "%H:%M").strftime("%H:%M") == start
+                and (end == "24:00" or datetime.strptime(end, "%H:%M").strftime("%H:%M") == end))
+    except (TypeError, ValueError):
+        return False
+
+
 @playlist_bp.app_template_filter('format_relative_time')
 def format_relative_time(iso_date_string):
     # Parse the input ISO date string
@@ -168,7 +190,7 @@ def format_relative_time(iso_date_string):
 
     # Get the timezone from the parsed datetime
     if dt.tzinfo is None:
-        raise ValueError("Input datetime doesn't have a timezone.")
+        return dt.strftime("%d %b %Y, %H:%M")
 
     # Get the current time in the same timezone as the input datetime
     now = datetime.now(dt.tzinfo)
@@ -179,7 +201,7 @@ def format_relative_time(iso_date_string):
     diff_minutes = diff_seconds / 60
 
     # Define formatting
-    time_format = "%I:%M %p"  # Example: 04:30 PM
+    time_format = "%H:%M" if current_app.config['DEVICE_CONFIG'].get_config("time_format") == "24h" else "%I:%M %p"
     month_day_format = "%b %d at " + time_format  # Example: Feb 12 at 04:30 PM
 
     # Determine relative time string
@@ -188,8 +210,8 @@ def format_relative_time(iso_date_string):
     elif diff_minutes < 60:
         return f"{int(diff_minutes)} minutes ago"
     elif dt.date() == now.date():
-        return "today at " + dt.strftime(time_format).lstrip("0")
+        return "today at " + dt.strftime(time_format)
     elif dt.date() == (now.date() - timedelta(days=1)):
-        return "yesterday at " + dt.strftime(time_format).lstrip("0")
+        return "yesterday at " + dt.strftime(time_format)
     else:
         return dt.strftime(month_day_format).replace(" 0", " ")  # Removes leading zero in day

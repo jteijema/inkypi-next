@@ -696,7 +696,6 @@ html[data-theme="dark"] .settings-button.dark-mode-toggle::before {
     width: 90%;
     max-width: 400px;
     box-shadow: 0 8px 20px var(--shadow-medium);
-    animation: fadeIn 0.3s ease-out;
     transition: background-color 0.3s ease, box-shadow 0.3s ease;
 }
 
@@ -739,7 +738,7 @@ html[data-theme="dark"] .settings-button.dark-mode-toggle::before {
     top: 20px;
     left: 50%;
     transform: translateX(-50%);
-    z-index: 1000;
+    z-index: 1100;
     max-width: 400px;
     border-radius: 8px;
     background-color: var(--success-color);
@@ -876,6 +875,8 @@ html[data-theme="dark"] .settings-button.dark-mode-toggle::before {
 
 .plugin-actions {
     display: flex;
+    flex-wrap: wrap;
+    align-items: center;
     justify-content: flex-end;
     gap: 8px;
     flex-grow: 1;
@@ -913,15 +914,28 @@ html[data-theme="dark"] .settings-button.dark-mode-toggle::before {
     display: flex;
     flex-direction: column;
     gap: 15px;
-    overflow-y: auto;
 }
 
+.schedule-summary { margin-bottom: 24px; max-width: 70ch; }
+.empty-playlist, .playlist-list .plugin-item { padding: 18px; }
+.playlist-list .plugin-info { flex-wrap: wrap; }
+.playlist-list .plugin-info > div { overflow-wrap: anywhere; min-width: 0; }
+.playlist-list .quiet { padding: 8px 11px; }
+.playlist-list .plugin-actions { gap: 6px; justify-content: flex-start; }
+.playlist-list .latest-refresh { margin-right: auto; }
+.modal input[name="interval"], #settings-container #interval { width: 5rem; }
+.modal select[name="unit"], #settings-container #unit { width: 5rem; }
 .playlist-header {
     display: flex;
     justify-content: space-between;
     align-items: center;
     width: 100%;
-    padding: 20px 25px 10px 25px;
+    padding: 18px;
+    flex-wrap: wrap;
+    gap: 8px;
+    overflow-wrap: anywhere;
+    background: var(--button-bg);
+    border-radius: 9px 9px 0 0;
 }
 
 /* Playlist Item */
@@ -929,7 +943,7 @@ html[data-theme="dark"] .settings-button.dark-mode-toggle::before {
     display: flex;
     padding: 0px 0px 5px 0px;
     transition: all 0.3s ease;
-    border: 2px solid var(--border-color);
+    border: 1px solid var(--border-color);
     border-radius: 10px;
     flex-direction: column;
     width: 100%;
@@ -937,8 +951,7 @@ html[data-theme="dark"] .settings-button.dark-mode-toggle::before {
 
 /* Active Playlist Item */
 .playlist-item.active {
-    border-color: var(--accent-hover);
-    box-shadow: 0px 4px 8px var(--shadow-medium);
+    border-color: var(--accent-primary);
 }
 
 .playlist-title {
@@ -1017,13 +1030,8 @@ html[data-theme="dark"] .settings-button.dark-mode-toggle::before {
 }
 
 .latest-refresh {
-    background-color: var(--label-bg);
-    color: white;
-    font-style: italic;
-    padding: 4px 8px;
-    border-radius: 4px;
-    font-size: 0.8em;
-    transition: background-color 0.3s ease;
+    color: var(--text-secondary);
+    font-size: .86rem;
 }
 
 .api-key-label {

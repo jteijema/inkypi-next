@@ -39,5 +39,18 @@ def test_dashboard_first_run_and_saved_calendar(client):
     panel = client.get("/display-panel").text
     assert "Edit Agenda" in panel and "Refresh now" in panel
     assert "private-feed" not in panel
+    playlist = client.get("/playlist").text
+    assert "00:00–24:00" in playlist and "after 15 min" in playlist
     device.playlist_manager.delete_playlist("Default")
     assert "Refresh now" not in client.get("/display-panel").text
+
+
+@pytest.mark.parametrize("start,end,status", [
+    ("24:00", "12:00", 400), ("12:00", "12:00", 400), ("09:75", "10:00", 400),
+    ("20:30", "08:00", 200), ("00:00", "24:00", 200),
+])
+def test_playlist_windows(client, start, end, status):
+    result = client.post("/create_playlist", json={
+        "playlist_name": "Evening", "start_time": start, "end_time": end,
+    })
+    assert result.status_code == status
