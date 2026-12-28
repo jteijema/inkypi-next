@@ -10,7 +10,9 @@
 <div class="summary">
     <p class="eyebrow">{{ config.name }} · {{ config.resolution|join(' × ') }}</p>
     <h1 class="display-title">{{ last.plugin_instance or last.plugin_id or 'Set up your frame' }}</h1>
-    {% if failed %}
+    {% if busy %}
+    <p class="hint" role="status">Refreshing the frame… You can leave this page.</p>
+    {% elif failed %}
     <p class="danger" role="alert">The last refresh failed. Check the <a href="{{ url_for('settings.settings_page') }}">device log</a> for details.</p>
     {% endif %}
     {% if last.refresh_time %}
@@ -27,7 +29,7 @@
     {% endif %}
     <div class="display-actions">
         {% if item %}
-        <button id="refresh" class="header-button" data-url="{{ url_for('plugin.display_plugin_instance') }}"
+        <button id="refresh" class="header-button" {% if busy %}disabled{% endif %} data-url="{{ url_for('plugin.display_plugin_instance') }}"
                 data-playlist="{{ last.playlist }}" data-plugin="{{ item.plugin_id }}" data-instance="{{ item.name }}">Refresh now</button>
         <a id="edit-item" class="quiet" href="{{ url_for('plugin.plugin_page', plugin_id=item.plugin_id, instance=item.name) }}">Edit {{ item.name }}</a>
         {% endif %}

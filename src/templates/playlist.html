@@ -155,16 +155,11 @@
                     })
                 });
 
-                const result = await response.json();
-                if (response.ok) {
-                    sessionStorage.setItem("storedMessage", JSON.stringify({ type: "success", text: `Success! ${result.message}` }));
-                    location.reload();
-                } else {
-                    showResponseModal('failure', `Error!  ${result.error}`);
-                }
+                const result = await waitForRefresh(response);
+                sessionStorage.setItem("storedMessage", JSON.stringify({ type: "success", text: result.message }));
+                location.reload();
             } catch (error) {
-                console.error('Error:', error);
-                alert('An error occurred while processing your request.');
+                showResponseModal('failure', error.message);
             } finally {
                 // Hide loading indicator after the action is complete
                 loadingIndicator.style.display = 'none';

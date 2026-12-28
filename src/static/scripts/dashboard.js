@@ -43,7 +43,7 @@
         if (!button || updating) return;
         updating = true;
         button.disabled = true;
-        feedback.textContent = 'Refreshing the frame… This can take a minute.';
+        feedback.textContent = 'Refreshing the frame… You can leave this page.';
         const {url, playlist, plugin, instance} = button.dataset;
         try {
             const response = await fetch(url, {
@@ -51,14 +51,14 @@
                 headers: {'Content-Type': 'application/json'},
                 body: JSON.stringify({playlist_name: playlist, plugin_id: plugin, plugin_instance: instance})
             });
-            if (!response.ok || !(await response.json()).success) throw new Error();
+            await waitForRefresh(response);
             feedback.textContent = 'Refresh complete.';
-            await sync();
-        } catch {
-            feedback.textContent = 'Couldn’t confirm the refresh. Check the connection and the device log in Settings.';
+        } catch (error) {
+            feedback.textContent = error.message || 'Couldn’t confirm the refresh. Check the connection.';
         } finally {
-            button.disabled = false;
             updating = false;
+            button.disabled = false;
+            await check();
         }
     });
 

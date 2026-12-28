@@ -89,7 +89,7 @@
             // Send data to the server
             try {
                 const response = await fetch(url, {method: method, body: formData});
-                const result = await response.json();
+                const result = action ? await response.json() : await waitForRefresh(response);
                 // Handle the response
                 if (!response.ok) {
                     showResponseModal('failure', result.error || 'Couldn’t save your changes. Try again.');
@@ -113,8 +113,7 @@
                     }
                 }
             } catch (error) {
-                console.error('Error:', error);
-                alert('An error occurred while processing your request.');
+                showResponseModal('failure', error.message);
             } finally {
                 // Hide loading indicator after the action is complete
                 loadingIndicator.style.display = 'none';

@@ -14,6 +14,10 @@ The display cycle determines when the frame chooses an item. The item's schedule
 
 After a restart, the frame resumes the remaining cycle or checks immediately if overdue. Identical images skip the physical redraw.
 
+You can leave the page during a refresh. The frame finishes the update in the background and accepts one refresh at a time.
+
+**For API clients:** `POST /update_now` and `POST /display_plugin_instance` return `202 Accepted` with a `status_url`. Follow that URL with `GET` for `running`, `complete` or `failed`. A second request while the panel is busy returns `409 Conflict`. Results expire after 16 newer manual updates or a service restart.
+
 Keep the web interface on a trusted network. Anyone who can reach it can change settings and see calendar links. Keep `src/config/device.json`, `.env`, and previews private. Use sample data in the tracked development configuration.
 
 **Plugins**:
