@@ -1,6 +1,34 @@
 import pytest
 
-from src.model import Playlist
+from datetime import datetime
+from src.model import Playlist, PlaylistManager, PluginInstance
+
+
+def test_playlist_selection_skips_empty_windows_and_keeps_order_on_ties():
+    first = Playlist("Agenda", "00:00", "24:00")
+    second = Playlist("News", "00:00", "24:00")
+    lunch = Playlist("Lunch", "12:00", "13:00")
+    manager = PlaylistManager([first, second, lunch])
+    noon = datetime(2026, 12, 28, 12)
+    assert manager.determine_active_playlist(noon) is None
+    first.plugins = second.plugins = [object()]
+    assert manager.determine_active_playlist(noon) is first
+    lunch.plugins = [object()]
+    assert manager.determine_active_playlist(noon) is lunch
+    assert manager.determine_active_playlist(noon.replace(hour=13)) is first
+
+
+@pytest.mark.parametrize("last,now,due", [
+    (None, "04:00", True),
+    ("2026-12-28T03:00+01:00", "04:59", False),
+    ("2026-12-27T03:00+01:00", "04:59", False),
+    ("2026-12-27T18:00+01:00", "05:00", True),
+    ("2026-12-28T04:30+01:00", "06:00", True),
+    ("2026-12-28T04:00+00:00", "06:00", False),
+])
+def test_daily_refresh(last, now, due):
+    item = PluginInstance("calendar", "Agenda", {}, {"scheduled": "05:00"}, last)
+    assert item.should_refresh(datetime.fromisoformat(f"2026-12-28T{now}+01:00")) is due
 
 class TestPlaylist:
 

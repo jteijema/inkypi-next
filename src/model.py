@@ -67,9 +67,9 @@ class PlaylistManager:
     DEFAULT_PLAYLIST_START = "00:00"
     DEFAULT_PLAYLIST_END = "24:00"
 
-    def __init__(self, playlists=[], active_playlist=None):
+    def __init__(self, playlists=None, active_playlist=None):
         """Initialize PlaylistManager with a list of playlists."""
-        self.playlists = playlists
+        self.playlists = playlists if playlists is not None else []
         self.active_playlist = active_playlist
 
     def get_playlist_names(self):
@@ -94,15 +94,9 @@ class PlaylistManager:
         current_time = current_datetime.strftime("%H:%M")  # Get current time in "HH:MM" format
 
         # get active playlists that have plugins
-        active_playlists = [p for p in self.playlists if p.is_active(current_time)]
-        if not active_playlists:
-            return None
-
-        # Sort playlists by priority
-        active_playlists.sort(key=lambda p: p.get_priority())
-        playlist = active_playlists[0]
-
-        return playlist
+        eligible = (p for p in self.playlists if p.plugins and p.is_active(current_time))
+        # min keeps the first playlist on ties, preserving the user's ordering.
+        return min(eligible, key=lambda p: p.get_priority(), default=None)
 
     def get_playlist(self, playlist_name):
         """Returns the playlist with the specified name."""
@@ -305,26 +299,12 @@ class PluginInstance:
             if interval and (current_time - latest_refresh_dt) >= timedelta(seconds=interval):
                 return True
 
-        # Check for scheduled refresh (HH:MM format)
         if "scheduled" in self.refresh:
-            scheduled_time_str = self.refresh.get("scheduled")
-            latest_refresh_str = latest_refresh_dt.strftime("%H:%M")
-
-            # If the latest refresh is before the scheduled time today
-            if latest_refresh_str < scheduled_time_str:
-                return True
-        
-        if "scheduled" in self.refresh:
-            scheduled_time_str = self.refresh.get("scheduled")
-            scheduled_time = datetime.strptime(scheduled_time_str, "%H:%M").time()
-            
-            latest_refresh_date = latest_refresh_dt.date()
-            current_date = current_time.date()
-
-            # Determine if a refresh is needed based on scheduled time and last refresh
-            if (latest_refresh_date < current_date and current_time.time() >= scheduled_time) or \
-            (latest_refresh_date == current_date and latest_refresh_dt.time() < scheduled_time <= current_time.time()):
-                return True
+            scheduled = datetime.strptime(self.refresh["scheduled"], "%H:%M").time()
+            if current_time.tzinfo and latest_refresh_dt.tzinfo:
+                latest_refresh_dt = latest_refresh_dt.astimezone(current_time.tzinfo)
+            due = datetime.combine(current_time.date(), scheduled)
+            return latest_refresh_dt.replace(tzinfo=None) < due <= current_time.replace(tzinfo=None)
 
         return False
 
