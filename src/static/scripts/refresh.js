@@ -19,10 +19,10 @@ const monitor = (() => {
 
     function paint(phase, message = '', ready = false) {
         const text = phases[phase] || message;
-        if (label.textContent !== text) label.textContent = text;
-        box.hidden = !text;
+        const status = text || 'Idle';
+        if (label.textContent !== status) label.textContent = status;
         box.toggleAttribute('data-busy', !!phase);
-        dismiss.hidden = !!phase;
+        dismiss.hidden = !!phase || !preview;
         view.hidden = !ready;
         document.title = text ? `${text} · ${title}` : title;
         document.querySelectorAll('[data-render]').forEach(button => button.disabled = !!phase);

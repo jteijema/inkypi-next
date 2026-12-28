@@ -157,25 +157,51 @@ button { cursor: pointer; }
     box-shadow: 0 6px 26px #0002;
     padding: 14px;
 }
-#render-status:not([hidden]) {
+#render-status {
     display: flex;
-    position: sticky;
+    position: fixed;
     z-index: 990;
-    top: 8px;
-    width: fit-content;
-    max-width: 100%;
-    margin: 0 auto 16px;
+    left: max(16px, 50% - 760px);
+    top: min(135px, 20vh);
+    width: 200px;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 10px;
-    box-sizing: border-box;
+    gap: 8px;
+    font-size: .9rem;
+}
+#render-status strong {
+    font-size: .78rem;
+    color: var(--text-secondary);
+}
+#render-status span { width: 100%; }
+#render-status .quiet { padding: 7px 10px; }
+@media (min-width: 1024px) {
+    /* Reserve the left gutter until the centered dashboard has room beside it. */
+    body { padding-left: clamp(20px, 1560px - 100vw, 236px); }
+}
+@media (max-width: 1023px) {
+    body { padding-bottom: calc(120px + env(safe-area-inset-bottom)); }
+    html { scroll-padding-bottom: 120px; }
+    #render-status {
+        inset: auto 12px calc(10px + env(safe-area-inset-bottom));
+        padding: 10px 12px;
+        width: auto;
+        max-width: 520px;
+        margin: auto;
+    }
+    #render-status strong { display: none; }
+    #render-status span { flex: 1 1 82px; overflow-wrap: anywhere; }
 }
 #render-status [hidden] { display: none; }
-#render-status[data-busy]::before {
+#render-status::before {
     content: "";
     flex: none;
     width: 10px;
     height: 10px;
     border-radius: 50%;
+    background: var(--text-secondary);
+}
+#render-status[data-busy]::before {
     background: var(--accent-primary);
 }
 #browser-preview { margin: auto; max-width: 94vw; box-sizing: border-box; }

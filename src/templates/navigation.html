@@ -19,10 +19,11 @@
         </svg>
     </button>
 </header>
-<aside id="render-status" hidden>
-    <span role="status" aria-live="polite"></span>
+<aside id="render-status" aria-label="Frame status">
+    <strong>Frame status</strong>
+    <span role="status" aria-live="polite">Connecting…</span>
     <button class="quiet" type="button" id="view-preview" hidden>View preview</button>
-    <button class="quiet" type="button" id="dismiss-status" aria-label="Dismiss status" hidden>×</button>
+    <button class="quiet" type="button" id="dismiss-status" aria-label="Dismiss preview" hidden>×</button>
 </aside>
 <dialog id="browser-preview" aria-label="Browser preview">
     <form method="dialog"><strong>Browser preview</strong><button class="quiet">Close</button></form>
