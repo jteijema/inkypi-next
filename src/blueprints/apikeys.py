@@ -9,9 +9,7 @@ apikeys_bp = Blueprint("apikeys", __name__)
 
 # Path to .env file
 def get_env_path():
-    """Get path to .env file in the project root."""
-    base_dir = os.path.dirname(os.path.dirname(os.path.dirname(__file__)))
-    return os.path.join(base_dir, '.env')
+    return current_app.config['DEVICE_CONFIG'].env_file
 
 
 def parse_env_file(filepath):
@@ -20,7 +18,7 @@ def parse_env_file(filepath):
         return []
     
     try:
-        env_dict = dotenv_values(filepath)
+        env_dict = dotenv_values(filepath, interpolate=not current_app.config['DEVICE_CONFIG'].development)
         return list(env_dict.items())
     except Exception as e:
         logger.error(f"Error parsing .env file: {e}")
@@ -105,8 +103,9 @@ def save_apikeys():
         
         if write_env_file(env_path, valid_entries):
             # Reload environment variables
-            for key, value in valid_entries:
-                os.environ[key] = value
+            if not current_app.config['DEVICE_CONFIG'].development:
+                for key, value in valid_entries:
+                    os.environ[key] = value
             
             return jsonify({
                 "success": True,

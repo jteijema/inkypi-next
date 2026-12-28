@@ -3,7 +3,8 @@ import json
 import logging
 import tempfile
 import threading
-from dotenv import load_dotenv
+from pathlib import Path
+from dotenv import dotenv_values, load_dotenv
 from model import PlaylistManager, RefreshInfo
 
 logger = logging.getLogger(__name__)
@@ -14,6 +15,7 @@ class Config:
 
     # File paths relative to the script's directory
     config_file = os.path.join(BASE_DIR, "config", "device.json")
+    env_file = os.path.join(os.path.dirname(BASE_DIR), ".env")
 
     # File path for storing the current image being displayed
     current_image_file = os.path.join(BASE_DIR, "static", "images", "current_image.png")
@@ -21,9 +23,22 @@ class Config:
     # Directory path for storing plugin instance images
     plugin_image_dir = os.path.join(BASE_DIR, "static", "images", "plugins")
 
-    def __init__(self):
+    def __init__(self, dev_dir=None):
         self._write_lock = threading.Lock()
-        self.config = self.read_config()
+        self.development = dev_dir is not None
+        if self.development:
+            root = Path(dev_dir).resolve()
+            self.plugin_image_dir = root / "plugins"
+            self.plugin_image_dir.mkdir(parents=True, exist_ok=True)
+            self.config_file = root / "device.json"
+            self.env_file = root / ".env"
+            self.current_image_file = root / "current_image.png"
+            seed = Path(self.BASE_DIR) / "config" / "device_dev.json"
+            self.config = json.loads((self.config_file if self.config_file.exists() else seed).read_text())
+            self.config["display_type"] = "mock"
+            self.config["output_dir"] = str(root / "output")
+        else:
+            self.config = self.read_config()
         self.plugins_list = self.read_plugins_list()
         self.playlist_manager = self.load_playlist_manager()
         self.refresh_info = self.load_refresh_info()
@@ -125,6 +140,8 @@ class Config:
 
     def load_env_key(self, key):
         """Loads an environment variable using dotenv and returns its value."""
+        if self.development:
+            return dotenv_values(self.env_file, interpolate=False).get(key)
         load_dotenv(override=True)
         return os.getenv(key)
 

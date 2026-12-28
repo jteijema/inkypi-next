@@ -260,12 +260,14 @@
         <div class="buttons-container">
             <button type="button" onclick="handleAction()" class="action-button">Save settings</button>
         </div>
+        {% if not config.DEVICE_CONFIG.development %}
         <section class="device-actions">
             <h2>Device</h2>
             <a class="quiet" href="{{ url_for('settings.download_logs', hours=24) }}" download>Download 24-hour log</a>
             <button class="quiet" onclick="handleShutdown(true)">Restart</button>
             <button class="quiet danger" onclick="handleShutdown(false)">Shut down</button>
         </section>
+        {% endif %}
     </div>
     <!-- Success/Error Modal -->
     {% include 'response_modal.html' %}

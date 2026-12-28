@@ -83,6 +83,8 @@ def save_settings():
 
 @settings_bp.route('/shutdown', methods=['POST'])
 def shutdown():
+    if current_app.config['DEVICE_CONFIG'].development:
+        return jsonify(error="Power controls are disabled in development."), 403
     data = request.get_json() or {}
     if data.get("reboot"):
         logger.info("Reboot requested")
@@ -105,9 +107,9 @@ def download_logs():
             hours = 2
         since = datetime.now() - timedelta(hours=hours)
 
-        if not JOURNAL_AVAILABLE:
+        if current_app.config['DEVICE_CONFIG'].development or not JOURNAL_AVAILABLE:
             # Return a message when running in development mode without systemd
-            buffer.write(f"Log download not available in development mode (cysystemd not installed).\n")
+            buffer.write("Device logs are unavailable in this environment.\n")
             buffer.write(f"Logs would normally show InkyPi service logs from the last {hours} hours.\n")
             buffer.write(f"\nTo see Flask development logs, check your terminal output.\n")
         else:

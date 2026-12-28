@@ -1,27 +1,69 @@
-import sys
 from datetime import datetime
+import os
 from threading import Event
 from unittest.mock import Mock
 
 import pytest
 from PIL import Image
 
-from config import Config
+from inkypi import create_app
 from model import PluginInstance, RefreshInfo
 from version import VERSION
 from refresh_task import RefreshTask
 
 
 @pytest.fixture
-def client(monkeypatch, tmp_path):
-    monkeypatch.setattr(sys, "argv", ["inkypi", "--dev"])
-    from inkypi import app
-    device = Config()
-    device.current_image_file = str(tmp_path / "frame.png")
-    device.config_file = str(tmp_path / "device.json")
-    monkeypatch.setitem(app.config, "DEVICE_CONFIG", device)
-    monkeypatch.setitem(app.config, "TESTING", True)
+def client(tmp_path):
+    app = create_app(dev_dir=tmp_path)
+    app.testing = True
     return app.test_client()
+
+
+def test_dev_server_isolates_settings_and_keys(client, tmp_path, monkeypatch):
+    device = client.application.config["DEVICE_CONFIG"]
+    monkeypatch.setenv("DEMO_KEY", "host")
+    assert device.load_env_key("DEMO_KEY") is None
+    response = client.post("/api-keys/save", json={"entries": [{"key": "DEMO_KEY", "value": "mock"}]})
+    assert response.status_code == 200
+    assert device.env_file == tmp_path / ".env"
+    assert device.load_env_key("DEMO_KEY") == "mock"
+    assert os.environ["DEMO_KEY"] == "host"
+    device.update_config({"name": "Test", "display_type": "inky"})
+    other = create_app(dev_dir=tmp_path).config["DEVICE_CONFIG"]
+    assert other.get_config("name") == "Test"
+    assert other.get_config("display_type") == "mock"
+    assert other.current_image_file.parent == tmp_path
+
+
+def test_offline_clock_reaches_mock_panel(client, tmp_path):
+    task = client.application.config["REFRESH_TASK"]
+    # Keep the scheduler asleep so the manual request owns the first refresh.
+    task.device_config.refresh_info.refresh_time = datetime.now().astimezone().isoformat()
+    task.start()
+    try:
+        response = client.post("/update_now", data={
+            "plugin_id": "clock", "selectedClockFace": "Digital Clock",
+        })
+        assert response.status_code == 202
+        with task.condition:
+            assert task.condition.wait_for(lambda: not task.busy, timeout=5)
+        assert client.get(response.headers["Location"]).json["status"] == "complete"
+        assert client.get("/api/current_image").mimetype == "image/png"
+        with Image.open(tmp_path / "output" / "latest.png") as preview:
+            assert preview.size == (800, 480)
+            low, high = preview.convert("L").getextrema()
+            assert low < high
+    finally:
+        task.stop()
+
+
+def test_dev_server_blocks_power_controls(client, monkeypatch):
+    system = Mock()
+    monkeypatch.setattr("blueprints.settings.os.system", system)
+    assert "handleShutdown(true)" not in client.get("/settings").text
+    for reboot in (True, False):
+        assert client.post("/shutdown", json={"reboot": reboot}).status_code == 403
+    system.assert_not_called()
 
 
 @pytest.mark.parametrize("path", ["/", "/settings", "/playlist", "/api-keys", "/plugin/calendar"])

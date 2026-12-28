@@ -171,6 +171,7 @@ mock_display_output/
 
 # Device settings can contain private calendar feed URLs.
 /src/config/device.json
+/.inkypi-dev/
 /src/static/images/current_image.png
 /src/static/images/plugins/
 

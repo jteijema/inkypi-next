@@ -1,5 +1,7 @@
 {
-    "name": "InkyPi Development",
+    "name": "Demo frame",
+    "timezone": "Europe/Amsterdam",
+    "time_format": "24h",
     "display_type": "mock",
     "resolution": [
         800,
