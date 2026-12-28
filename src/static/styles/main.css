@@ -1,19 +1,19 @@
 /* CSS Variables for Light/Dark Mode */
 :root {
-    --bg-primary: #f4f4f9;
+    --bg-primary: #f5f5ef;
     --bg-secondary: #ffffff;
-    --text-primary: #333333;
-    --text-secondary: #555555;
-    --border-color: #e0e0e0;
+    --text-primary: #182e28;
+    --text-secondary: #54655f;
+    --border-color: #d7ddd6;
     --border-light: #dddddd;
     --border-subtle: #ddd;
     --shadow-light: rgba(0, 0, 0, 0.1);
     --shadow-medium: rgba(0, 0, 0, 0.2);
-    --accent-primary: #1abc9c;
-    --accent-hover: #16a085;
+    --accent-primary: #18644e;
+    --accent-hover: #104633;
     --accent-warn: #c4515b;
     --accent-warn-hover: #a93943;
-    --button-bg: #f4f4f9;
+    --button-bg: #ecf1eb;
     --button-hover: #e0e0e0;
     --input-bg: #ffffff;
     --input-focus: rgba(26, 188, 156, 0.3);
@@ -35,8 +35,9 @@
 
 /* Dark mode variables */
 html[data-theme="dark"] {
-    --bg-primary: #1a1a1a;
-    --bg-secondary: #2d2d2d;
+    color-scheme: dark;
+    --bg-primary: #101916;
+    --bg-secondary: #19241f;
     --text-primary: #e0e0e0;
     --text-secondary: #b0b0b0;
     --border-color: #444444;
@@ -44,8 +45,8 @@ html[data-theme="dark"] {
     --border-subtle: #555555;
     --shadow-light: rgba(0, 0, 0, 0.3);
     --shadow-medium: rgba(0, 0, 0, 0.5);
-    --accent-primary: #1abc9c;
-    --accent-hover: #16a085;
+    --accent-primary: #22765b;
+    --accent-hover: #17664d;
     --accent-warn: #ff6b6b;
     --accent-warn-hover: #ff5252;
     --button-bg: #3a3a3a;
@@ -76,47 +77,89 @@ html[data-theme="dark"] {
 }
 
 body {
-    font-family: 'Poppins', sans-serif;
+    font: 1rem/1.5 system-ui, sans-serif;
+    color: var(--text-primary);
     background-color: var(--bg-primary);
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    min-height: 100vh;
-    transition: background-color 0.3s ease, color 0.3s ease;
+    padding: 0 20px 60px;
+    accent-color: var(--accent-primary);
 }
 
-/* Subtle frame container */
+button, input, select, textarea { font: inherit; }
+button, a { color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid #d87b39; outline-offset: 3px; }
+.masthead, .wordmark, .masthead nav, .dark-mode-toggle, .device-actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+.masthead {
+    max-width: 1080px;
+    margin: 0 auto clamp(24px, 5vw, 52px);
+    padding: 20px 0;
+    border-bottom: 1px solid var(--border-color);
+}
+.masthead a, .quiet { text-decoration: none; }
+.wordmark { font-weight: 750; font-size: 1.24rem; letter-spacing: -.04em; margin-right: auto; }
+.wordmark small { color: var(--text-secondary); font: .78rem ui-monospace, monospace; letter-spacing: 0; }
+.masthead nav { gap: 3px; }
+.masthead nav a, .quiet, .dark-mode-toggle {
+    font-size: .9rem;
+    font-weight: 550;
+    padding: 9px 14px;
+    border-radius: 9px;
+    background: transparent;
+    border: 1px solid transparent;
+    color: var(--text-secondary);
+}
+.quiet, .dark-mode-toggle { background: var(--bg-secondary); border-color: var(--border-color); }
+.dark-mode-toggle { padding: 10px; border-radius: 50%; }
+.masthead nav a:hover, .dark-mode-toggle:hover, .quiet:hover { background: var(--button-bg); color: var(--text-primary); }
+.masthead nav [aria-current] { color: white; background: var(--accent-primary); }
+.device-actions { flex-wrap: wrap; border-top: 1px solid var(--border-color); margin-top: 28px; padding-top: 24px; }
+.device-actions h2 { margin-right: auto; font-size: 1.1rem; }
+.danger { color: var(--accent-warn); }
 .frame {
     background-color: var(--bg-secondary);
-    border: 2px solid var(--border-color);
+    border: 1px solid var(--border-color);
     border-radius: 16px;
-    padding: 20px;
-    width: 90%;
-    min-height: 90vh;
-    max-width: 900px;
-    box-shadow: 0 8px 20px var(--shadow-light);
-    display: flex;
-    flex-direction: column;
-    justify-content: flex-start;
-    transition: background-color 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+    padding: clamp(18px, 4vw, 40px);
+    margin: auto;
+    max-width: 920px;
 }
-
-/* Header styling */
-.header {
-    text-align: left;
-    margin-bottom: 20px;
+.frame .app-title, .display-title {
+    font: 500 clamp(1.9rem, 4vw, 2.7rem)/1.1 Georgia, serif;
+    letter-spacing: -.035em;
+    overflow-wrap: anywhere;
 }
-
-.header h1 {
-    font-size: 2rem;
-    font-weight: 700;
-    color: var(--text-primary);
-    text-transform: uppercase;
-    letter-spacing: 2px;
-    margin-bottom: 0;
-    display: inline-block;
-    padding-bottom: 8px;
-    transition: color 0.3s ease;
+.frame .header-content, .title-container, .plugin-actions, .plugin-info { flex-wrap: wrap; gap: 12px; }
+.frame > .separator { margin: 22px 0; }
+.frame .action-button, .frame .header-button, .modal .action-button {
+    font-size: .93rem;
+    font-weight: 600;
+    padding: 11px 18px;
+    border-radius: 9px;
+}
+.frame .buttons-container { margin-top: 24px; justify-content: flex-end; flex-wrap: wrap; }
+.frame .buttons-container .action-button { width: auto; flex: none; }
+.frame .form-group, .modal .form-group { margin: 9px 0; row-gap: 9px; min-width: 0; }
+.frame .form-group label, .modal .form-group label { font-size: .93rem; font-weight: 550; }
+.frame .settings-container { padding: 0; }
+.frame .form-input, .modal .form-input { max-width: 100%; }
+.frame .collapsible-header { border-radius: 8px; background: var(--button-bg); }
+.frame .button-group button.active { background: var(--accent-primary); border-color: var(--accent-primary); }
+.hint { color: var(--text-secondary); font-size: .92rem; }
+@media (max-width: 700px) {
+    body { padding-inline: 12px; }
+    .masthead { flex-wrap: wrap; padding: 12px 0; }
+    .masthead nav { order: 3; width: 100%; justify-content: space-between; }
+    .masthead nav a { padding: 9px 5px; font-size: .84rem; }
+    .frame .form-group, .modal .form-group { flex-wrap: wrap; column-gap: 9px; }
+    .frame .form-group label { white-space: normal; }
+    .frame .buttons-container .action-button { flex: auto; }
+    .frame .plugin-item { padding: 12px; }
+    .frame .plugin-actions { justify-content: flex-start; }
+    .frame .button-group button { padding: 9px; }
 }
 
 /* Current image styling */

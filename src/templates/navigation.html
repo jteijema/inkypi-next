@@ -1,0 +1,21 @@
+<header class="masthead">
+    <a class="wordmark" href="{{ url_for('main.main_page') }}">
+        <svg width="32" height="28" viewBox="0 0 32 28" aria-hidden="true">
+            <rect x="1" y="2" width="30" height="24" rx="5" fill="currentColor"/>
+            <path d="M6 7h20v14H6z" fill="var(--bg-secondary)"/>
+            <circle cx="21" cy="12" r="3" fill="#ec724e"/>
+            <path d="M6 21l7-9 8 9" fill="currentColor"/>
+        </svg>
+        InkyPi <small>Frame v{{ frame_version }}</small>
+    </a>
+    <nav aria-label="Main">
+        {% for endpoint, label in [('main.main_page','Display'), ('playlist.playlists','Playlists'), ('settings.settings_page','Settings'), ('apikeys.apikeys_page','API keys')] %}
+        <a href="{{ url_for(endpoint) }}" {% if request.endpoint == endpoint %}aria-current="page"{% endif %}>{{ label }}</a>
+        {% endfor %}
+    </nav>
+    <button class="dark-mode-toggle" aria-label="Toggle dark mode">
+        <svg width="19" height="19" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+            <circle cx="10" cy="10" r="8"/><path d="M10 2a8 8 0 0 0 0 16Z" fill="currentColor"/>
+        </svg>
+    </button>
+</header>

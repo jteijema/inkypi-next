@@ -1,20 +1,8 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>API Keys</title>
-    <script>
-        (function() {
-            const theme = localStorage.getItem('inkypi-theme') || 
-                         (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-            if (theme === 'dark') {
-                document.documentElement.setAttribute('data-theme', 'dark');
-            }
-        })();
-    </script>
-    <link rel="stylesheet" type="text/css" href="{{ url_for('static',filename='styles/main.css') }}">
-    <script src="{{ url_for('static', filename='scripts/dark_mode.js') }}"></script>
+    {% include 'head.html' %}
+    <title>API keys · InkyPi</title>
     <script src="{{ url_for('static', filename='scripts/response_modal.js') }}"></script>
     <style>
         .apikeys-container {
@@ -191,16 +179,14 @@
     </style>
 </head>
 <body>
+    {% include 'navigation.html' %}
     <div class="frame">
-        <!-- Back Button -->
-        <button onclick="history.back()" class="back-button">← Back</button>
         
         <!-- Header -->
         <div class="app-header">
             <div class="header-content">
                 <div class="title-container">
-                    <span style="font-size: 28px; margin-right: 10px;">🔑</span>
-                    <h1 class="app-title">API Keys</h1>
+                    <h1 class="app-title">API keys</h1>
                 </div>
             </div>
         </div>
@@ -219,9 +205,7 @@
                     {% endfor %}
                 {% else %}
                     <div class="empty-state" id="empty-state">
-                        <div class="empty-state-icon">🔐</div>
-                        <p>No API keys configured yet.</p>
-                        <p>Add keys below to enable plugin features.</p>
+                        <p>No keys saved. Add a key if a plugin asks for one.</p>
                     </div>
                 {% endif %}
             </div>
@@ -233,14 +217,12 @@
                 </button>
                 <button type="button" class="btn-preset" data-key="OPEN_WEATHER_MAP_SECRET" onclick="addPreset(this)">OPEN_WEATHER_MAP_SECRET</button>
                 <button type="button" class="btn-preset" data-key="OPEN_AI_SECRET" onclick="addPreset(this)">OPEN_AI_SECRET</button>
-                <button type="button" class="btn-preset" data-key="NASA_SECRET" onclick="addPreset(this)">NASA_SECRET</button>
                 <button type="button" class="btn-preset" data-key="UNSPLASH_ACCESS_KEY" onclick="addPreset(this)">UNSPLASH_ACCESS_KEY</button>
                 <button type="button" class="btn-preset" data-key="GITHUB_SECRET" onclick="addPreset(this)">GITHUB_SECRET</button>
             </div>
             
             <!-- Info Banner -->
             <div class="info-banner">
-                <span class="info-banner-icon">ℹ️</span>
                 <span class="info-banner-text">
                     API keys are stored in the <code>.env</code> file on the device.
                     For security, existing values are never displayed. To change a key, delete it and add a new one.
@@ -251,7 +233,7 @@
         
         <!-- Save Button -->
         <div class="buttons-container">
-            <button type="button" onclick="saveKeys()" class="action-button">Save</button>
+            <button type="button" onclick="saveKeys()" class="action-button">Save keys</button>
         </div>
     </div>
     

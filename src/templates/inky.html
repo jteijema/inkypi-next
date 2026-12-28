@@ -1,18 +1,9 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{{ config.name }}</title>
-    <link rel="stylesheet" type="text/css" href="{{ url_for('static',filename='styles/main.css') }}">
+    {% include 'head.html' %}
+    <title>{{ config.name }} · InkyPi</title>
     <script>
-        (function() {
-            const theme = localStorage.getItem('inkypi-theme') || 
-                         (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-            if (theme === 'dark') {
-                document.documentElement.setAttribute('data-theme', 'dark');
-            }
-        })();
         let lastModified = null;
         const refreshIntervalMs = 3 * 1000;
 
@@ -55,23 +46,9 @@
     <script src="{{ url_for('static', filename='scripts/image_modal.js') }}"></script>
 </head>
 <body>
-    <script src="{{ url_for('static', filename='scripts/dark_mode.js') }}"></script>
-    <!-- Subtle frame container -->
+    {% include 'navigation.html' %}
     <div class="frame">
-        <!-- Page Title -->
-        <header class="header">
-            <h1>{{ config.name }}</h1>
-            <button class="settings-button dark-mode-toggle" title="Toggle Dark Mode" aria-label="Toggle Dark Mode"></button>
-            <a href="{{ url_for('apikeys.apikeys_page') }}" class="settings-button" title="API Keys">
-                <span style="font-size: 20px;">🔑</span>
-            </a>
-            <a href="{{ url_for('playlist.playlists') }}" class="settings-button">
-                <img src="{{ url_for('static', filename='icons/playlist.png') }}" title="Playlists" alt="playlists icon" class="icon-image">
-            </a>
-            <a href="{{ url_for('settings.settings_page') }}" class="settings-button">
-                <img src="{{ url_for('static', filename='icons/settings.png') }}" title="Settings" alt="settings icon" class="icon-image">
-            </a>
-        </header>
+        <h1 class="display-title">{{ config.name }}</h1>
 
         <!-- Display the current image -->
         <div class="image-container">

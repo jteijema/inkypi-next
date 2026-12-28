@@ -43,14 +43,14 @@ def save_settings():
             return jsonify({"error": "Plugin cycle interval unit is required"}), 400
         if not interval or not interval.isnumeric():
             return jsonify({"error": "Refresh interval is required"}), 400
-        if not form_data.get("timezoneName"):
-            return jsonify({"error": "Time Zone is required"}), 400
+        if form_data.get("timezoneName") not in pytz.all_timezones_set:
+            return jsonify({"error": "Choose a time zone from the list."}), 400
         if not time_format or time_format not in ["12h", "24h"]:
             return jsonify({"error": "Time format is required"}), 400
         previous_interval_seconds = device_config.get_config("plugin_cycle_interval_seconds")
         plugin_cycle_interval_seconds = calculate_seconds(int(interval), unit)
         if plugin_cycle_interval_seconds > 86400 or plugin_cycle_interval_seconds <= 0:
-            return jsonify({"error": "Plugin cycle interval must be less than 24 hours"}), 400
+            return jsonify({"error": "Choose a cycle between 1 minute and 24 hours."}), 400
 
         settings = {
             "name": form_data.get("deviceName"),

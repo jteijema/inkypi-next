@@ -1,24 +1,13 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Settings</title>
-    <script>
-        (function() {
-            const theme = localStorage.getItem('inkypi-theme') || 
-                         (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-            if (theme === 'dark') {
-                document.documentElement.setAttribute('data-theme', 'dark');
-            }
-        })();
-    </script>
-    <link rel="stylesheet" type="text/css" href="{{ url_for('static',filename='styles/main.css') }}">
-    <script src="{{ url_for('static', filename='scripts/dark_mode.js') }}"></script>
+    {% include 'head.html' %}
+    <title>Settings · InkyPi</title>
     <script src="{{ url_for('static', filename='scripts/response_modal.js') }}"></script>
     <script>
         async function handleAction() {
             const form = document.querySelector('.settings-form');
+            if (!form.reportValidity()) return;
             const formData = new FormData(form);
 
             try {
@@ -29,10 +18,9 @@
                 
                 const result = await response.json();
                 if (response.ok) {
-                    showResponseModal('success', `Success! ${result.message}`);
+                    showResponseModal('success', 'Settings saved.');
                 } else {
-                    showResponseModal('failure', `Error!  ${result.error}`);
-                    form.reset();
+                    showResponseModal('failure', result.error);
                 }
             } catch (error) {
                 console.error('Error:', error);
@@ -54,7 +42,7 @@
                 let intervalInHours = Math.floor(pluginCycleIntervalSeconds / 3600);
 
                 // Determine which unit to use (minute or hour) based on the interval
-                if (intervalInHours > 0) {
+                if (intervalInHours > 0 && intervalInMinutes % 60 === 0) {
                     intervalInput.value = intervalInHours;
                     unitSelect.value = "hour";
                 } else {
@@ -73,6 +61,8 @@
         }
 
         async function handleShutdown(reboot) {
+            if (!confirm(reboot ? 'Restart the frame? It will be offline briefly.' :
+                'Shut down the frame? You’ll need to reconnect power to start it again.')) return;
             if (reboot) {
                 showResponseModal('success', 'The system is rebooting. The UI will be unavailable until the reboot is complete.');
             } else {
@@ -98,20 +88,13 @@
     </script>
 </head>
 <body>
+    {% include 'navigation.html' %}
     <div class="frame">
-        <!-- Back Button -->
-        <button onclick="history.back()" class="back-button">← Back</button>
         <!-- Settings Header -->
         <div class="app-header">
             <div class="header-content">
                 <div class="title-container">
-                    <img src="{{ url_for('static', filename='icons/settings.png') }}" alt="settings icon" class="app-icon">
                     <h1 class="app-title">Settings</h1>
-                </div>
-                <div>
-                    <a class="header-button" style="text-decoration: none; background-color: #2c66b1; color: #fff;" href="{{ url_for('settings.download_logs', hours=24) }}" download>Download Logs</a>
-                    <button class="header-button" style="background-color: #FFD600; color: #333;" onclick="handleShutdown(true)">Reboot</button>
-                    <button class="header-button" style="background-color: #E53935; color: #fff;" onclick="handleShutdown(false)">Shutdown</button>
                 </div>
             </div>
         </div>
@@ -177,13 +160,11 @@
                 </div>
                 <div class="form-group">
                     <div class="form-group">
-                        <label for="interval">Plugin Cycle Interval:</label>
-                        <span title="Determines how often the display switches to a new plugin.">ⓘ</span>
-                        <span>Every</span>
+                        <label for="interval">Advance playlist every</label>
                         <input type="number" id="interval" name="interval" class="form-input" required min="1">
-                        <select id="unit" name="unit" class="form-input" required>
-                            <option value="minute">Minute</option>
-                            <option value="hour">Hour</option>
+                        <select id="unit" name="unit" aria-label="Cycle unit" class="form-input" required>
+                            <option value="minute">min</option>
+                            <option value="hour">hr</option>
                         </select>
                     </div>
 
@@ -194,6 +175,7 @@
                     </div>
                 </div>
 
+                <p class="hint">Each cycle shows the next item. With one item, the frame checks that same item each cycle.</p>
                 <div class="collapsible">
                     <button type="button" class="collapsible-header" onclick="toggleCollapsible(this)">
                         Image Settings <span class="collapsible-icon">▼</span>
@@ -278,8 +260,14 @@
  
         <!-- Buttons -->
         <div class="buttons-container">
-            <button type="button" onclick="handleAction()" class="action-button">Save</button>
+            <button type="button" onclick="handleAction()" class="action-button">Save settings</button>
         </div>
+        <section class="device-actions">
+            <h2>Device</h2>
+            <a class="quiet" href="{{ url_for('settings.download_logs', hours=24) }}" download>Download 24-hour log</a>
+            <button class="quiet" onclick="handleShutdown(true)">Restart</button>
+            <button class="quiet danger" onclick="handleShutdown(false)">Shut down</button>
+        </section>
     </div>
     <!-- Success/Error Modal -->
     {% include 'response_modal.html' %}
