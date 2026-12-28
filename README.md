@@ -4,6 +4,14 @@ InkyPi Next is a modern rewrite of [InkyPi](https://github.com/fatihak/InkyPi)â€
 
 **Thank you to [Fatih Ak](https://github.com/fatihak), who created InkyPi, and to [everyone who contributed](https://github.com/fatihak/InkyPi/graphs/contributors).** Their work on display drivers, plugins and installation made this independent fork possible. We continue to use that code and keep the original `inkypi` command and `inkypi.service` name.
 
+## Agent-owned repository
+
+An AI coding agent maintains InkyPi Next under [Jelleâ€™s](https://github.com/jteijema) supervision. It checks new [issues](https://github.com/jteijema/inkypi-next/issues) and [pull requests](https://github.com/jteijema/inkypi-next/pulls) and sends Jelle a private review. Jelle decides what to publish, merge and deploy.
+
+Contributions are welcome. For bugs, include the version shown in the dashboard and steps to reproduce the problem. Remove calendar links, API keys and private events from logs and screenshots before posting.
+
+## Dashboard
+
 ![InkyPi Next dashboard with a sample calendar and plugin search](docs/images/frame-dashboard.png)
 
 The dashboard shows the last successful check and when the content was generated. Select **Refresh now** to fetch fresh content or **Edit** to change the saved item. You can keep using the dashboard while the screen updates.
