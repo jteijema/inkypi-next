@@ -1,5 +1,6 @@
 import threading
-import time
+from collections import deque
+from uuid import uuid4
 import os
 import logging
 import psutil
@@ -23,11 +24,11 @@ class RefreshTask:
         self.lock = threading.Lock()
         self.condition = threading.Condition(self.lock)
         self.running = False
-        self.manual_update_request = ()
-
-        self.refresh_event = threading.Event()
-        self.refresh_event.set()
-        self.refresh_result = {}
+        self.manual_update_request = None
+        self.busy = False
+        self._config_changed = False
+        # A browser may collect its result after another update has begun.
+        self._finished = deque(maxlen=16)
         self.last_attempt_failed = False
 
     def start(self):
@@ -48,97 +49,70 @@ class RefreshTask:
             self.thread.join()
 
     def _run(self):
-        """Background task that manages the periodic refresh of the display.
-
-        This function runs in a loop, sleeping for a configured duration (`plugin_cycle_interval_seconds`) or until
-        manually triggered via `manual_update()`. Determines the next plugin to refresh based on active playlists and
-        updates the display accordingly.
-
-        Workflow:
-        1. Waits for the configured sleep duration or until notified of a manual update.
-        2. Checks if a manual update has been requested:
-        - If so, refreshes the specified plugin immediately.
-        3. Otherwise, determines the next plugin to refresh based on the active playlist and generates an image.
-        4. Compares the image hash with the last displayed image hash.
-        - If the image has changed, updates the display.
-        - If the image is the same, skips the refresh.
-        5. Updates the refresh metadata in the device configuration.
-        6. Repeats the process until `stop()` is called.
-
-        Handles any exceptions that occur during the refresh process and ensures the refresh event is set 
-        to indicate completion.
-
-        Exceptions:
-        - Captures and logs any unexpected errors during execution to prevent the thread from exiting.
-        """
+        """Only this thread drives the panel. Never hold the condition during I/O."""
         first_check = True
         while True:
+            with self.condition:
+                if not self.running:
+                    return
+                interval = self.device_config.get_config("plugin_cycle_interval_seconds", default=3600)
+                try:
+                    delay = self._startup_delay(interval) if first_check else interval
+                except (ValueError, TypeError, pytz.UnknownTimeZoneError):
+                    logger.exception("Invalid saved refresh time or timezone")
+                    delay = 0
+                first_check = False
+                self.condition.wait_for(
+                    lambda: not self.running or self.manual_update_request or self._config_changed,
+                    timeout=delay,
+                )
+                if not self.running:
+                    return
+                self._config_changed = False
+                self.busy = True
+                request = self.manual_update_request
+
+            failed = False
             try:
-                with self.condition:
-                    if not self.running:
-                        break
-                    sleep_time = self.device_config.get_config("plugin_cycle_interval_seconds", default=60*60)
-                    if first_check:
-                        first_check = False
-                        sleep_time = self._startup_delay(sleep_time)
-                    if sleep_time and not self.manual_update_request:
-                        self.condition.wait(timeout=sleep_time)
-                    self.refresh_result = {}
-                    self.refresh_event.clear()
-
-                    # Exit if `stop()` is called
-                    if not self.running:
-                        break
-
-                    playlist_manager = self.device_config.get_playlist_manager()
-                    latest_refresh = self.device_config.get_refresh_info()
-                    current_dt = self._get_current_datetime()
-
-                    refresh_action = None
-                    if self.manual_update_request:
-                        # handle immediate update request
-                        logger.info("Manual update requested")
-                        refresh_action = self.manual_update_request
-                        self.manual_update_request = ()
-                    else:
-
-                        if self.device_config.get_config("log_system_stats"):
-                            self.log_system_stats()
-
-                        # handle refresh based on playlists
-                        logger.info(f"Running interval refresh check. | current_time: {current_dt.strftime('%Y-%m-%d %H:%M:%S')}")
-                        playlist, plugin_instance = self._determine_next_plugin(playlist_manager, latest_refresh, current_dt)
-                        if plugin_instance:
-                            refresh_action = PlaylistRefresh(playlist, plugin_instance)
-
-                    if refresh_action:
-                        plugin_config = self.device_config.get_plugin(refresh_action.get_plugin_id())
-                        if plugin_config is None:
-                            raise RuntimeError(f"Plugin not installed: {refresh_action.get_plugin_id()}")
-                        plugin = get_plugin_instance(plugin_config)
-                        image = refresh_action.execute(plugin, self.device_config, current_dt)
-                        image_hash = compute_image_hash(image)
-
-                        refresh_info = refresh_action.get_refresh_info()
-                        refresh_info.update({"refresh_time": current_dt.isoformat(), "image_hash": image_hash})
-                        # check if image is the same as current image
-                        if image_hash != latest_refresh.image_hash or not os.path.exists(self.device_config.current_image_file):
-                            logger.info(f"Updating display. | refresh_info: {refresh_info}")
-                            self.display_manager.display_image(image, image_settings=plugin.config.get("image_settings", []))
-                        else:
-                            logger.info(f"Image already displayed, skipping refresh. | refresh_info: {refresh_info}")
-
-                        # update latest refresh data in the device config
-                        self.device_config.refresh_info = RefreshInfo(**refresh_info)
-                        self.device_config.write_config()
-                        self.last_attempt_failed = False
-
-            except Exception as e:
+                self._refresh(request[1] if request else None)
+            except Exception:
+                failed = True
                 self.last_attempt_failed = True
                 logger.exception('Exception during refresh')
-                self.refresh_result["exception"] = e  # Capture exception
             finally:
-                self.refresh_event.set()
+                with self.condition:
+                    if request:
+                        self._finished.append((request[0], "failed" if failed else "complete"))
+                        self.manual_update_request = None
+                    self.busy = False
+                    self.condition.notify_all()
+
+    def _refresh(self, action):
+        latest = self.device_config.get_refresh_info()
+        now = self._get_current_datetime()
+        if action is None:
+            if self.device_config.get_config("log_system_stats"):
+                self.log_system_stats()
+            playlist, item = self._determine_next_plugin(self.device_config.get_playlist_manager(), latest, now)
+            if not item:
+                return
+            action = PlaylistRefresh(playlist, item)
+
+        config = self.device_config.get_plugin(action.get_plugin_id())
+        if config is None:
+            raise RuntimeError(f"Plugin not installed: {action.get_plugin_id()}")
+        plugin = get_plugin_instance(config)
+        image = action.execute(plugin, self.device_config, now)
+        image_hash = compute_image_hash(image)
+        if image_hash != latest.image_hash or not os.path.exists(self.device_config.current_image_file):
+            self.display_manager.display_image(image, image_settings=plugin.config.get("image_settings", []))
+        else:
+            logger.info("Image unchanged, skipping physical refresh.")
+        self.device_config.refresh_info = RefreshInfo(
+            **action.get_refresh_info(), refresh_time=now.isoformat(), image_hash=image_hash
+        )
+        self.device_config.write_config()
+        self.last_attempt_failed = False
 
     def _startup_delay(self, interval):
         """Resume the saved cycle after a restart, immediately if overdue."""
@@ -149,25 +123,29 @@ class RefreshTask:
         return max(0, min(interval, interval - elapsed))
 
     def manual_update(self, refresh_action):
-        """Manually triggers an update for the specified plugin id and plugin settings by notifying the background process."""
-        if self.running:
-            with self.condition:
-                self.manual_update_request = refresh_action
-                self.refresh_result = {}
-                self.refresh_event.clear()
+        """Reserve the panel without waiting for rendering or hardware."""
+        with self.condition:
+            if not self.running:
+                raise RuntimeError("The refresh service is stopped.")
+            if self.busy:
+                return None
+            job_id = uuid4().hex
+            self.manual_update_request = (job_id, refresh_action)
+            self.busy = True
+            self.condition.notify_all()
+            return job_id
 
-                self.condition.notify_all()  # Wake the thread to process manual update
-
-            self.refresh_event.wait()
-            if self.refresh_result.get("exception"):
-                raise self.refresh_result.get("exception")
-        else:
-            raise RuntimeError("The refresh service is stopped.")
+    def status(self, job_id):
+        with self.condition:
+            if self.manual_update_request and self.manual_update_request[0] == job_id:
+                return "running" if self.running else "failed"
+            return dict(self._finished).get(job_id)
 
     def signal_config_change(self):
         """Notify the background thread that config has changed (e.g., interval updated)."""
         if self.running:
             with self.condition:
+                self._config_changed = True
                 self.condition.notify_all()
 
     def _get_current_datetime(self):

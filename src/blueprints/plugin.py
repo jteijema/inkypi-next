@@ -1,4 +1,4 @@
-from flask import Blueprint, request, jsonify, current_app, render_template, send_from_directory
+from flask import Blueprint, request, jsonify, current_app, render_template, send_from_directory, url_for
 from plugins.plugin_registry import get_plugin_instance
 from utils.app_utils import resolve_path, handle_request_files, parse_form
 from refresh_task import ManualRefresh, PlaylistRefresh
@@ -200,10 +200,32 @@ def update_plugin_instance(instance_name):
         return jsonify({"error": f"An error occurred: {str(e)}"}), 500
     return jsonify({"success": True, "message": f"Updated plugin instance {instance_name}."})
 
+def _busy_response():
+    return jsonify(error="The frame is already refreshing. Try again when it finishes."), 409
+
+
+def _start_refresh(action):
+    task = current_app.config['REFRESH_TASK']
+    if not task.running:
+        return jsonify(error="The refresh service is stopped."), 503
+    job_id = task.manual_update(action)
+    if not job_id:
+        return _busy_response()
+    location = url_for('plugin.refresh_status', job_id=job_id)
+    return jsonify(status="running", status_url=location), 202, {"Location": location}
+
+
+@plugin_bp.get('/api/refresh/<job_id>')
+def refresh_status(job_id):
+    state = current_app.config['REFRESH_TASK'].status(job_id)
+    if state is None:
+        return jsonify(error="Refresh status expired. Check the Display page."), 404
+    return jsonify(status=state), 200, {"Cache-Control": "no-store"}
+
+
 @plugin_bp.route('/display_plugin_instance', methods=['POST'])
 def display_plugin_instance():
     device_config = current_app.config['DEVICE_CONFIG']
-    refresh_task = current_app.config['REFRESH_TASK']
     playlist_manager = device_config.get_playlist_manager()
 
     data = request.json
@@ -220,39 +242,24 @@ def display_plugin_instance():
         if not plugin_instance:
             return jsonify({"success": False, "message": f"Plugin instance '{plugin_instance_name}' not found"}), 400
 
-        refresh_task.manual_update(PlaylistRefresh(playlist, plugin_instance, force=True))
+        return _start_refresh(PlaylistRefresh(playlist, plugin_instance, force=True))
     except Exception as e:
         return jsonify({"error": f"An error occurred: {str(e)}"}), 500
-
-    return jsonify({"success": True, "message": "Display updated"}), 200
 
 @plugin_bp.route('/update_now', methods=['POST'])
 def update_now():
     device_config = current_app.config['DEVICE_CONFIG']
-    refresh_task = current_app.config['REFRESH_TASK']
-    display_manager = current_app.config['DISPLAY_MANAGER']
+    if current_app.config['REFRESH_TASK'].busy:
+        return _busy_response()
 
     try:
         plugin_settings = parse_form(request.form)
-        plugin_settings.update(handle_request_files(request.files))
         plugin_id = plugin_settings.pop("plugin_id")
-
-        # Check if refresh task is running
-        if refresh_task.running:
-            refresh_task.manual_update(ManualRefresh(plugin_id, plugin_settings))
-        else:
-            # In development mode, directly update the display
-            logger.info("Refresh task not running, updating display directly")
-            plugin_config = device_config.get_plugin(plugin_id)
-            if not plugin_config:
-                return jsonify({"error": f"Plugin '{plugin_id}' not found"}), 404
-
-            plugin = get_plugin_instance(plugin_config)
-            image = plugin.generate_image(plugin_settings, device_config)
-            display_manager.display_image(image, image_settings=plugin_config.get("image_settings", []))
+        if not device_config.get_plugin(plugin_id):
+            return jsonify(error="Plugin not found."), 404
+        plugin_settings.update(handle_request_files(request.files))
+        return _start_refresh(ManualRefresh(plugin_id, plugin_settings))
 
     except Exception as e:
         logger.exception(f"Error in update_now: {str(e)}")
         return jsonify({"error": f"An error occurred: {str(e)}"}), 500
-
-    return jsonify({"success": True, "message": "Display updated"}), 200
