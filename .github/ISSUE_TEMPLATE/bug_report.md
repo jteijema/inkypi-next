@@ -30,10 +30,10 @@ Steps to reproduce the behavior:
 4. See error
 
 **Logs**
-Provide the InkyPi service logs, see [troubleshooting.md](./docs/troubleshooting.md) for instructions on how to view logs.
+Share only relevant, redacted lines from the [service logs](https://github.com/jteijema/inkypi-next/blob/main/docs/troubleshooting.md).
 
 **Screenshots**
 If applicable, add screenshots to help explain your problem.
 
 **Additional context**
-Provide the Raspberry Pi Model, Display Model & Size, and any other context.
+Include the Pi and display model or say if you used `--dev`. For refresh bugs, include the timezone, playlist window, refresh interval and whether the update was manual or scheduled.

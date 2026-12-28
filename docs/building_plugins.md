@@ -4,11 +4,11 @@ InkyPi Next retains the plugin system from [Fatih Ak’s InkyPi](https://github.
 
 ### 1. Create a Directory for Your Plugin
 
-- Navigate to the `src/plugins` directory.
+- Run the following command from the repository root.
 - Create a new directory named after your plugin. The directory name will be the `id` of your plugin and should be all lowercase with no spaces. Example:
 
   ```bash
-  mkdir plugins/clock
+  mkdir src/plugins/my_clock
   ```
 
 ### 2. Create a Python File and Class for the Plugin
@@ -65,23 +65,20 @@ If your plugin requires user configuration through the web UI, you’ll need to 
 - Add an object for your plugin using the following structure:
     ```json
     {
-        "display_name": "Clock",    # The name shown in the web UI for the plugin.
-        "id": "clock",              # A unique identifier for the plugin (use lowercase and avoid spaces)
-        "class": "Clock",           # The name of your plugin’s Python class.
-        "repository": ""            # GitHub Repositry URL, if the plugin will be published as a third party plugin.
+        "display_name": "My Clock",
+        "id": "my_clock",
+        "class": "MyClock"
     }
     ```
-- Plugins will be loaded on startup if the folder contains a `plugin-info.json`
+- This manifest loads `MyClock` from `src/plugins/my_clock/my_clock.py` at startup.
 
 ## Test Your Plugin
 
-- Restart the InkyPi service by running
-    ```bash
-    sudo systemctl restart inkypi.service
-    ```
+- Follow the [development guide](development.md) and restart `python src/inkypi.py --dev`
+  after adding the manifest. Use sample inputs and inspect `.inkypi-dev/output/latest.png`.
 - Test and ensure that your plugin:
     - Loads correctly on service start.
-    - Appears under the "Plugins" section in the web UI with it's icon.
+    - Appears in the dashboard with its icon.
     - Generates images for different display sizes and orientations.
     - Settings template is rendered correctly.
     - Generates and displays images with immediate updates and in a playlist.

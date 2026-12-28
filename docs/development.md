@@ -1,145 +1,73 @@
 # Developing InkyPi Next
 
-InkyPi Next builds on [Fatih Ak’s InkyPi](https://github.com/fatihak/InkyPi). The Python entry point remains `src/inkypi.py`.
-
-## Development Without Hardware
-
-The `--dev` flag enables complete development without requiring:
-
-- Raspberry Pi hardware
-- Physical e-ink displays (Inky pHAT/wHAT or Waveshare)
-- Root privileges or GPIO access
-- Linux-specific features (systemd)
-
-Works on **macOS**, **Linux**, and **Windows** - no hardware needed!
+Use Python 3.13 and the mock display to work without a Raspberry Pi, GPIO,
+systemd or root access. See [AGENTS.md](../AGENTS.md) for a map of the code and tests.
 
 ## Setup
-<table>
-<tr>
-<td>
-Traditional setup method
+
+Run these commands from the repository root in a trusted checkout:
 
 ```bash
-# 1. Clone and setup
-git clone https://github.com/jteijema/inkypi-next.git
-cd inkypi-next
+python3.13 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r install/requirements-dev.txt
+python -m pytest -q
+```
 
-# 2. Create virtual environment
-python3 -m venv venv
-source venv/bin/activate  # Windows: venv\Scripts\activate
+With `uv`, you can run the suite without activating an environment:
 
-# 3. Install Python dependencies and run
-pip install -r install/requirements-dev.txt
+```bash
+uv run --isolated --no-project --python 3.13 --with-requirements install/requirements-dev.txt python -m pytest -q
+```
+
+## Try the dashboard
+
+In the activated environment, download the browser dependencies once, then start the server:
+
+```bash
 bash install/update_vendors.sh
 python src/inkypi.py --dev
 ```
 
-</td>
-<td>
-Alternative method using devbox - works on macOS / any Linux distro / WSL2
+Alternatively, [Devbox](https://www.jetify.com/devbox) users can run `devbox run test`
+and `devbox run dev`. HTML-based renderers may also need Chromium or Chrome.
+
+Open <http://127.0.0.1:8080>, choose **Clock**, select **Digital Clock** and
+request an immediate update. Inspect `.inkypi-dev/output/latest.png`. The default
+frame is 800 × 480. The clock works without API keys or a network connection.
+Stop the server with Ctrl+C.
+
+**Keep `--dev` in the command.** It binds to loopback, forces a mock display
+and disables power controls and system journal access. Without it the server
+uses the device configuration and listens on all interfaces on port 80.
+
+## Local state
+
+The first run reads `src/config/device_dev.json` as a sample. Settings saves go
+to `.inkypi-dev/device.json`. To try fresh settings, stop the server and move
+that local JSON file aside. Keep the tracked sample free of personal data.
+
+The mock frame uses `.inkypi-dev/.env` for API key settings, `plugins/` under
+`.inkypi-dev/` for cached renders and `output/` there for display history.
+Uploaded files still go to `src/static/images/saved/` by default. Use synthetic
+data: plugins run as your user and can access files and the network.
+
+## Trace a refresh
+
+`src/inkypi.py` builds the Flask app with `create_app()`. In pytest, use
+`create_app(dev_dir=tmp_path)` and `app.test_client()` to exercise a route
+without opening a port. The factory leaves the worker stopped.
+
+`POST /update_now` queues a manual refresh. A `202` means the request was
+accepted. Follow the returned `status_url` until it completes or fails.
+`src/refresh_task.py` runs the plugin and sends the image to the display
+manager. An unchanged image can skip a panel write.
+
+For a complete example including worker startup and cleanup, run:
 
 ```bash
-setopt INTERACTIVE_COMMENTS # enable interactive comments in zsh
-
-# 1. Install devbox and direnv (direnv is optional but recommended)
-command -v devbox >/dev/null || curl -fsSL https://get.jetify.com/devbox | bash
-command -v direnv >/dev/null || nix profile install "nixpkgs#direnv" \
-  && eval "$(direnv hook ${SHELL##*/})" >> ~/.${SHELL##*/}rc \
-  && source ~/.${SHELL##*/}rc # If not already present: install direnv, add hooks to shell rc and activate
-
-# 2. Clone and setup
-git clone https://github.com/jteijema/inkypi-next.git
-cd inkypi-next # direnv reads .envrc -> runs devbox shell -> installs deps & activates venv
-
-# 3. Run InkyPi in developer mode via devbox
-devbox run dev # alternatively run `devbox shell` and then run `python src/inkypi.py --dev`
+python -m pytest -q tests/test_dashboard.py::test_offline_clock_reaches_mock_panel
 ```
 
-</td>
-</tr>
-</table>
-
-**That's it!** Open http://localhost:8080 and start developing.
-
-## What You Can Do
-
-- **Develop plugins** - Create new plugins without hardware (no Raspberry Pi, nor physical displays)
-- **Test UI changes** - Instant feedback on web interface modifications  
-- **Debug issues** - Full error messages in terminal
-- **Verify rendering** - Check output in `mock_display_output/latest.png`
-- **Cross-platform development** - Works on macOS, Linux, Windows
-
-## Essential Commands
-
-<table>
-<tr>
-<td>
-
-Traditional activation method
-
-```bash
-source venv/bin/activate             # Activate virtual environment
-python src/inkypi.py --dev           # Start development server
-deactivate                           # Exit virtual environment
-```
-
-</td>
-<td>
-devbox / direnv method
-
-```bash
-devbox run dev # run InkyPi in dev mode, terminating deactivates `devbox shell`
-
-# direnv will activate / deactivate `devbox shell` automatically when entering
-# and leaving the project directory (provided `direnv allow` has run once)... 
-# Otherwise to manually activate / deactivate:
-devbox shell                         # Installs deps, and activates Python virtual environment
-python src/inkypi.py --dev           # Start development server
-exit                                 # Exit devbox shell and deactivates Python virtual environment
-```
-
-</td>
-</tr>
-</table>
-
-## Development Tips
-
-1. **Check rendered output**: Images are saved to `mock_display_output/`
-2. **Plugin development**: Copy an existing plugin as template (e.g., `clock/`)
-3. **Configuration**: Edit `src/config/device_dev.json` for display settings
-4. **Hot reload**: Restart server to see code changes
-
-## Testing Your Changes
-
-1. Configure a plugin through the web UI
-2. Click "Display" button
-3. Check `mock_display_output/latest.png` for result
-4. Iterate quickly without deployment
-
-## Other Requirements
-
-InkyPi relies on system packages for some features, which are normally installed via the `install.sh` script. **(Skip if using devbox method)**
-
-### Linux
-**(Skip this section if using devbox method)**
-
-The required packages can be found in this file: 
-
-[Debian package list](../install/debian-requirements.txt)
-
-Use your favourite package manager (such as `apt`) to install them.
-
-### Chromium or Google Chrome browser
-
-InkyPi uses `--headless` mode to rendering HTML templates to PNG images using a Chrome-like browser.  
-
-Different platforms have different available browser packages, refer to the recommended packages in the table below: 
-
-| Platform | Recommended Package | Notes |
-| --- | --- | --- |
-| Raspbian / Debian | chromium-headless-shell | chromium or google-chrome will also work if in PATH  |
-| All other Linux | chromium | devbox method installs chromium on Linux, as `chromium-headless-shell` is usually not packaged |
-| macOS | Google Chrome | chromium on macOS / aarch64 is not considered stable,<br>For devbox method, Google Chrome must be installed at its default location: <br>`/Applications/Google Chrome.app/Contents/MacOS/Google Chrome`|
-| Windows | Chromium or Google Chrome | devbox method installs chromium on WSL2,<br>if using native Windows (not devbox via WSL2), chromium or google-chrome should also work if in PATH | 
-
-InkyPi will search for a Chrome-like browser in the project's PATH (if using devbox method) and your system's PATH in that order. 
+Run the full suite before submitting. The mock verifies image generation;
+physical color, rotation and refresh timing still need a real panel.
