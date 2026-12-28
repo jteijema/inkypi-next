@@ -102,3 +102,12 @@
     .dashboard .plugins-controls { width: 100%; }
     .dashboard .plugins-container:not(.list-view) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+@media (max-width: 410px) {
+    .dashboard .plugins-container:not(.list-view) .plugin-item {
+        flex-direction: column;
+        justify-content: center;
+        padding: 14px 6px;
+    }
+    .dashboard .plugins-container:not(.list-view) .plugin-name { text-align: center; }
+    #filter { flex-basis: 100%; }
+}

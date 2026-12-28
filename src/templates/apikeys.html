@@ -12,12 +12,14 @@
         
         .apikey-row {
             display: flex;
+            flex-wrap: wrap;
             gap: 10px;
             margin-bottom: 12px;
             align-items: center;
         }
         
         .apikey-key {
+            max-width: 100%;
             width: 200px;
             padding: 10px 12px;
             border: 1px solid var(--border-color, #ddd);
@@ -29,6 +31,7 @@
         }
         
         .apikey-value {
+            min-width: 120px;
             flex: 1;
             padding: 10px 12px;
             border: 1px solid var(--border-color, #ddd);
@@ -124,8 +127,7 @@
         }
         
         .info-banner {
-            background: #FFF3E0;
-            border: 1px solid #FFE0B2;
+            background: var(--button-bg);
             border-radius: 8px;
             padding: 12px 15px;
             margin-top: 20px;
@@ -134,13 +136,9 @@
             gap: 10px;
         }
         
-        .info-banner-icon {
-            font-size: 20px;
-        }
-        
         .info-banner-text {
-            font-size: 13px;
-            color: #E65100;
+            font-size: .92rem;
+            color: var(--text-secondary);
             line-height: 1.5;
         }
         
@@ -157,25 +155,12 @@
             color: #888;
         }
         
-        [data-theme="dark"] .info-banner {
-            background: #3E2723;
-            border-color: #5D4037;
-        }
-        
-        [data-theme="dark"] .info-banner-text {
-            color: #FFCC80;
-        }
-        
         .empty-state {
             text-align: center;
             padding: 40px 20px;
             color: var(--text-secondary, #666);
         }
         
-        .empty-state-icon {
-            font-size: 48px;
-            margin-bottom: 15px;
-        }
     </style>
 </head>
 <body>
@@ -224,9 +209,8 @@
             <!-- Info Banner -->
             <div class="info-banner">
                 <span class="info-banner-text">
-                    API keys are stored in the <code>.env</code> file on the device.
-                    For security, existing values are never displayed. To change a key, delete it and add a new one.
-                    Some plugins may require a restart after changing keys.
+                    The frame saves keys in its <code>.env</code> file. To replace a key, remove it and add the new value.
+                    Some plugins need a restart to pick up changes.
                 </span>
             </div>
         </div>
@@ -253,10 +237,12 @@
             row.className = 'apikey-row';
             row.dataset.existing = 'false';
             row.innerHTML = `
-                <input type="text" class="apikey-key" value="${key}" placeholder="KEY_NAME">
-                <input type="text" class="apikey-value" value="${value}" placeholder="Enter value">
+                <input type="text" class="apikey-key" aria-label="Key name" placeholder="KEY_NAME">
+                <input type="password" class="apikey-value" aria-label="Key value" autocomplete="off" placeholder="Enter value">
                 <button type="button" class="btn-delete" onclick="deleteRow(this)" title="Delete">×</button>
             `;
+            row.querySelector('.apikey-key').value = key;
+            row.querySelector('.apikey-value').value = value;
             list.appendChild(row);
             
             // Focus on value input if key provided, otherwise focus on key input
@@ -307,9 +293,7 @@
             if (list.children.length === 0) {
                 list.innerHTML = `
                     <div class="empty-state" id="empty-state">
-                        <div class="empty-state-icon">🔐</div>
-                        <p>No API keys configured yet.</p>
-                        <p>Add keys below to enable plugin features.</p>
+                        <p>No keys saved. Add a key if a plugin asks for one.</p>
                     </div>
                 `;
             }

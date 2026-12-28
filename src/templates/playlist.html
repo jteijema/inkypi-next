@@ -386,7 +386,7 @@
 
         <p class="hint schedule-summary">
             Every <a href="{{ url_for('settings.settings_page') }}#interval">{{ cycle_minutes }} min</a>,
-            the frame picks the shortest active playlist with items and shows its next item.
+            the frame picks the playlist with the shortest active time window and shows its next item.
             Ties go to the first playlist. Times use {{ zone }}.
         </p>
         <div class="playlist-list">
@@ -413,7 +413,11 @@
                                     <strong class="plugin-instance">{{ plugin_instance.name }}</strong>
                                     <p class="hint">
                                     {% if plugin_instance.refresh.interval %}
-                                        Check for new content after {{ plugin_instance.refresh.interval // 60 }} min
+                                        {% if playlist.plugins|length == 1 and plugin_instance.refresh.interval < cycle_minutes * 60 %}
+                                            Refresh every {{ cycle_minutes }} min. The display cycle limits the {{ plugin_instance.refresh.interval // 60 }} min setting.
+                                        {% else %}
+                                            Check for new content after {{ plugin_instance.refresh.interval // 60 }} min
+                                        {% endif %}
                                     {% else %}
                                         Check for new content after {{ plugin_instance.refresh.scheduled }}
                                     {% endif %}

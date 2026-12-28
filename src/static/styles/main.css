@@ -162,52 +162,6 @@ button { cursor: pointer; }
     .frame .button-group button { padding: 9px; }
 }
 
-/* Current image styling */
-.image-container {
-    position: relative;
-    width: 300px;
-    margin: 0 auto;
-    cursor: pointer;
-    transition: opacity 0.3s ease;
-}
-
-.image-container img {
-    height: auto;
-    display: block;
-    margin: auto;
-    border-radius: 6px;
-    max-width: 20rem;
-    max-height: 15rem;
-    /* Do NOT apply filter to image-container images */
-}
-
-/* When maximized, darken the original */
-.image-container.maximized {
-    opacity: 0.1;
-}
-
-/* Image modal overlay */
-.image-modal-overlay {
-    position: fixed;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    background-color: rgba(0, 0, 0, 0.8);
-    z-index: 1999;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-}
-
-.image-modal-overlay img {
-    max-width: 90vw;
-    max-height: 90vh;
-    border-radius: 12px;
-    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
-    object-fit: contain;
-}
-
 /* Separator styling */
 .separator {
     width: 100%;
@@ -224,34 +178,6 @@ button { cursor: pointer; }
     margin: 0;
     text-align: left;
     transition: color 0.3s ease;
-}
-
-/* Button grid container styling */
-.button-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
-    gap: 15px;
-    overflow-y: auto;
-    padding: 10px 5px;
-}
-
-/* Individual button styling */
-.icon-button {
-    border: 1px solid var(--border-subtle);
-    border-radius: 8px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    height: 70px;
-    cursor: pointer;
-    transition: all 0.3s ease;
-    box-shadow: 0 2px 5px var(--shadow-light);
-    background-color: var(--button-bg);
-}
-
-.icon-button:hover {
-    transform: translateY(-3px);
-    box-shadow: 0 5px 10px var(--shadow-medium);
 }
 
 /* Icon image styling */
@@ -403,26 +329,6 @@ small {
     display: flex;
     gap: 10px;
     margin-top: auto;
-}
-
-/* Back button */
-.back-button {
-    background-color: var(--button-bg);
-    color: var(--text-primary);
-    border: 1px solid var(--border-subtle);
-    border-radius: 5px;
-    padding: 10px 20px;
-    font-size: 1rem;
-    font-weight: bold;
-    cursor: pointer;
-    margin-bottom: 20px;
-    text-align: left;
-    width: fit-content;
-    transition: all 0.3s ease;
-}
-
-.back-button:hover {
-    background-color: var(--button-hover);
 }
 
 /* Action buttons styling */
@@ -608,72 +514,6 @@ small {
     border-color: #007bff;
 }
 
-/* Settings button styling */
-.settings-button {
-    font-size: 1rem;
-    color: var(--text-secondary);
-    text-decoration: none;
-    padding: 10px 15px;
-    border-radius: 8px;
-    float: right;
-    cursor: pointer;
-    transition: all 0.3s ease;
-    background-color: transparent;
-    border: none;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 5px;
-}
-
-.settings-button img {
-    margin-bottom: 0px;
-    width: 24px;
-    height: 24px;
-    filter: var(--image-filter);
-    transition: filter 0.3s ease;
-}
-
-.settings-button:hover {
-    background-color: var(--button-hover);
-    box-shadow: 0px 5px 8px var(--shadow-light);
-}
-
-/* Dark mode toggle button (sun/moon icon) */
-.settings-button.dark-mode-toggle {
-    font-size: 1.2rem;
-    position: relative;
-}
-
-.settings-button.dark-mode-toggle::before {
-    content: "☀️";
-    transition: all 0.3s ease;
-}
-
-html[data-theme="dark"] .settings-button.dark-mode-toggle::before {
-    content: "🌙";
-}
-
-/* Hover text for dark mode toggle */
-.settings-button.dark-mode-toggle::after {
-    content: attr(data-hover-text);
-    position: absolute;
-    left: 50%;
-    transform: translateX(-50%);
-    top: 100%;
-    margin-top: 5px;
-    white-space: nowrap;
-    font-size: 0.85rem;
-    font-weight: 500;
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity 0.3s ease;
-}
-
-.settings-button.dark-mode-toggle:hover::after {
-    opacity: 1;
-}
-
 /* Modal Styling */
 .modal {
     display: none;
@@ -722,15 +562,6 @@ html[data-theme="dark"] .settings-button.dark-mode-toggle::before {
     text-decoration: none;
 }
 
-@keyframes fadeIn {
-    from {
-        opacity: 0;
-    }
-    to {
-        opacity: 1;
-    }
-}
-
 /* Success/Failure Modal Styles */
 .success-failure-modal {
     display: none;
@@ -767,12 +598,14 @@ html[data-theme="dark"] .settings-button.dark-mode-toggle::before {
 }
 
 .success-failure-modal.success {
-    background-color: var(--success-color);
+    background-color: var(--accent-primary);
 }
 
 .success-failure-modal.failure {
-    background-color: var(--failure-color);
+    background-color: #9e3434;
 }
+.success-failure-modal { width: calc(100% - 24px); overflow-wrap: anywhere; font-family: inherit; }
+.success-failure-modal button { background: transparent; border: 0; }
 
 /* Loading Indicator Styles */
 .loading-indicator {
@@ -923,6 +756,14 @@ html[data-theme="dark"] .settings-button.dark-mode-toggle::before {
 .playlist-list .quiet { padding: 8px 11px; }
 .playlist-list .plugin-actions { gap: 6px; justify-content: flex-start; }
 .playlist-list .latest-refresh { margin-right: auto; }
+@media (max-width: 700px) {
+    .playlist-list .plugin-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; }
+    .playlist-list .latest-refresh { grid-column: 1 / -1; }
+    .playlist-list .plugin-actions .quiet { text-align: center; padding-inline: 5px; }
+    .playlist-list .plugin-info { display: grid; grid-template-columns: auto 1fr; }
+    .playlist-list .plugin-thumbnail-container { margin: 0; }
+    .playlist-list .displayed-now { justify-self: start; }
+}
 .modal input[name="interval"], #settings-container #interval { width: 5rem; }
 .modal select[name="unit"], #settings-container #unit { width: 5rem; }
 .playlist-header {

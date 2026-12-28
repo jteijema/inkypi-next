@@ -40,7 +40,7 @@ def test_dashboard_first_run_and_saved_calendar(client):
     assert "Edit Agenda" in panel and "Refresh now" in panel
     assert "private-feed" not in panel
     playlist = client.get("/playlist").text
-    assert "00:00–24:00" in playlist and "after 15 min" in playlist
+    assert "00:00–24:00" in playlist and "limits the 15 min setting" in playlist
     device.playlist_manager.delete_playlist("Default")
     assert "Refresh now" not in client.get("/display-panel").text
 

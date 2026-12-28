@@ -104,11 +104,11 @@
             <div id="settings-container">
                 <!-- Device Name -->
                 <div class="form-group">
-                    <label for="deviceName" class="form-label">Device Name:</label>
+                    <label for="deviceName" class="form-label">Frame name</label>
                     <input type="text" 
                            id="deviceName" 
                            name="deviceName" 
-                           placeholder="Type something..." 
+                           placeholder="Kitchen"
                            value="{{ device_settings.name }}" 
                            required 
                            class="form-input">
@@ -124,15 +124,14 @@
                     </div>
                     <div class="form-group nowrap">
                         <!-- Invert Image Checkbox -->
-                        <label class="form-label" for="invertImage">Invert Image</label>
+                        <label class="form-label" for="invertImage">Rotate 180°</label>
                         <input type="checkbox" id="invertImage" name="invertImage" {% if device_settings.inverted_image %}checked{% endif %}>
-                        </label>
                     </div>
                 </div>
                 <div class="form-group">
                     <!-- Timezone Dropdown -->
                     <div class="form-group nowrap">
-                        <label for="timezone" class="form-label">Time Zone:</label>
+                        <label for="timezone" class="form-label">Time zone</label>
                         <input
                             type="text"
                             id="timezone"
@@ -140,7 +139,7 @@
                             class="form-input"
                             list="timezoneList"
                             placeholder="Type to search..."
-                            value="{{ device_settings.timezone }}"
+                            value="{{ device_settings.timezone|default('UTC') }}" required
                         />
                         <datalist id="timezoneList">
                             {% for timezone in timezones %}
@@ -151,7 +150,7 @@
 
                     <!-- Time Format Dropdown -->
                     <div class="form-group nowrap">
-                        <label for="timeFormat" class="form-label">Time Format:</label>
+                        <label for="timeFormat" class="form-label">Time format</label>
                         <select id="timeFormat" name="timeFormat" class="form-input">
                             <option value="12h" {% if device_settings.time_format == "12h" %}selected{% endif %}>12 Hour (AM/PM)</option>
                             <option value="24h" {% if device_settings.time_format == "24h" %}selected{% endif %}>24 Hour</option>
@@ -169,9 +168,8 @@
                     </div>
 
                     <div class="form-group nowrap">
-                        <label class="form-label" for="logSystemStats">Log System Stats</label>
-                            <input type="checkbox" id="logSystemStats" name="logSystemStats" {% if device_settings.log_system_stats %}checked{% endif %}>
-                        </label>
+                        <label class="form-label" for="logSystemStats">Log system stats</label>
+                        <input type="checkbox" id="logSystemStats" name="logSystemStats" {% if device_settings.log_system_stats %}checked{% endif %}>
                     </div>
                 </div>
 
