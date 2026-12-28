@@ -1,8 +1,12 @@
-# InkyPi Frame
+# InkyPi Next
 
-Frame is a calendar-focused fork of [InkyPi](https://github.com/fatihak/InkyPi) for Raspberry Pi e-ink displays. The dashboard shows the latest preview, the last successful check and when the content was generated. Select **Refresh now** to fetch fresh content or **Edit** to change the saved item. The header shows the installed Frame version.
+InkyPi Next is a modern rewrite of [InkyPi](https://github.com/fatihak/InkyPi)’s web interface and refresh system for Raspberry Pi e-ink displays. It’s designed for calendars you can read at a glance and update from your phone.
 
-![Frame dashboard with a sample calendar and plugin search](docs/images/frame-dashboard.png)
+**Thank you to [Fatih Ak](https://github.com/fatihak), who created InkyPi, and to [everyone who contributed](https://github.com/fatihak/InkyPi/graphs/contributors).** Their work on display drivers, plugins and installation made this independent fork possible. We continue to use that code and keep the original `inkypi` command and `inkypi.service` name.
+
+![InkyPi Next dashboard with a sample calendar and plugin search](docs/images/frame-dashboard.png)
+
+The dashboard shows the last successful check and when the content was generated. Select **Refresh now** to fetch fresh content or **Edit** to change the saved item. You can keep using the dashboard while the screen updates.
 
 ## Keep a calendar on screen
 
@@ -14,13 +18,11 @@ The display cycle determines when the frame chooses an item. The item's schedule
 
 After a restart, the frame resumes the remaining cycle or checks immediately if overdue. Identical images skip the physical redraw.
 
-You can leave the page during a refresh. The frame finishes the update in the background and accepts one refresh at a time.
-
 **For API clients:** `POST /update_now` and `POST /display_plugin_instance` return `202 Accepted` with a `status_url`. Follow that URL with `GET` for `running`, `complete` or `failed`. A second request while the panel is busy returns `409 Conflict`. Results expire after 16 newer manual updates or a service restart.
 
 Keep the web interface on a trusted network. Anyone who can reach it can change settings and see calendar links. Keep `src/config/device.json`, `.env`, and previews private. Use sample data in the tracked development configuration.
 
-**Plugins**:
+## Plugins
 
 - Image Upload: Upload and display any image from your browser
 - Daily Newspaper/Comic: Show daily comics and front pages of major newspapers from around the world
@@ -29,9 +31,7 @@ Keep the web interface on a trusted network. Anyone who can reach it can change 
 - Weather: Display current weather conditions and multi-day forecasts with a customizable layout
 - Calendar: Visualize your calendar from Google, Outlook, or Apple Calendar with customizable layouts
 
-And additional plugins coming soon! For documentation on building custom plugins, see [Building InkyPi Plugins](./docs/building_plugins.md).
-
-See [the wiki](https://github.com/fatihak/InkyPi/wiki) for a list of community-maintained third-party plugins.
+See [Building plugins](./docs/building_plugins.md) to create your own, or browse community projects on the [original InkyPi wiki](https://github.com/fatihak/InkyPi/wiki).
 
 ## Hardware 
 - Raspberry Pi (4 | 3 | Zero 2 W)
@@ -52,18 +52,18 @@ See [the wiki](https://github.com/fatihak/InkyPi/wiki) for a list of community-m
 - Picture Frame or 3D Stand
     - See [community.md](./docs/community.md) for 3D models, custom builds, and other submissions from the community
 
-**Disclosure:** The links above are affiliate links. I may earn a commission from qualifying purchases made through them, at no extra cost to you, which helps maintain and develop this project.
+**Disclosure:** The hardware links above include affiliate links from the original InkyPi README. Qualifying purchases may earn the original author a commission at no extra cost to you.
 
 ## Installation
-To install InkyPi, follow these steps:
+For a fresh installation of InkyPi Next, follow these steps:
 
 1. Clone the repository:
     ```bash
-    git clone https://github.com/jteijema/InkyPi.git
+    git clone https://github.com/jteijema/inkypi-next.git
     ```
 2. Navigate to the project directory:
     ```bash
-    cd InkyPi
+    cd inkypi-next
     ```
 3. Run the installation script with sudo:
     ```bash
@@ -98,14 +98,14 @@ Note:
 For more details, including instructions on how to image your microSD with Raspberry Pi OS, refer to [installation.md](./docs/installation.md). You can also checkout [this YouTube tutorial](https://youtu.be/L5PvQj1vfC4).
 
 ## Update
-To update your InkyPi with the latest code changes, follow these steps:
+These steps update an existing InkyPi Next checkout. If you already run the original InkyPi, `git pull` follows that repository until you change the remote.
 1. Navigate to the project directory:
     ```bash
-    cd InkyPi
+    cd inkypi-next
     ```
 2. Fetch the latest changes from the repository:
     ```bash
-    git pull
+    git pull --ff-only
     ```
 3. Run the update script with sudo:
     ```bash
@@ -114,21 +114,15 @@ To update your InkyPi with the latest code changes, follow these steps:
 This process ensures that any new updates, including code changes and additional dependencies, are properly applied without requiring a full reinstallation.
 
 ## Uninstall
-To install InkyPi, simply run the following command:
+From the InkyPi Next checkout, run:
 
 ```bash
 sudo bash install/uninstall.sh
 ```
 
-## Roadmap
-The InkyPi project is constantly evolving, with many exciting features and improvements planned for the future.
+## Development
 
-- Plugins, plugins, plugins
-- Modular layouts to mix and match plugins
-- Support for buttons with customizable action bindings
-- Improved Web UI on mobile devices
-
-Check out the public [trello board](https://trello.com/b/SWJYWqe4/inkypi) to explore upcoming features and vote on what you'd like to see next!
+The [development guide](./docs/development.md) explains how to run InkyPi Next with a simulated display. Run `python -m pytest` from the repository root to check your changes.
 
 ## Waveshare Display Support
 
@@ -144,18 +138,18 @@ Distributed under the GPL 3.0 License, see [LICENSE](./LICENSE) for more informa
 
 This project includes fonts and icons with separate licensing and attribution requirements. See [Attribution](./docs/attribution.md) for details.
 
-## Issues
+## Troubleshooting
 
-Check out the [troubleshooting guide](./docs/troubleshooting.md). If you're still having trouble, feel free to create an issue on the [GitHub Issues](https://github.com/fatihak/InkyPi/issues) page.
+Start with the [troubleshooting guide](./docs/troubleshooting.md). For problems specific to this fork, include the InkyPi Next version shown in the header and remove private calendar links from any logs you share. Please reserve upstream bug reports for problems you can reproduce on the original InkyPi.
 
 If you're using a Pi Zero W, note that there are known issues during the installation process. See [Known Issues during Pi Zero W Installation](./docs/troubleshooting.md#known-issues-during-pi-zero-w-installation) section in the troubleshooting guide for additional details..
 
-## Sponsoring
+## Support the original author
 
-InkyPi is maintained and developed with the help of sponsors. If you enjoy the project or find it useful, consider supporting its continued development.
+If you find InkyPi Next useful, consider supporting Fatih Ak’s work on [the original InkyPi project](https://github.com/fatihak/InkyPi). The links below support Fatih directly.
 
 <p align="center">
-<a href="https://github.com/sponsors/fatihak" target="_blank"><img src="https://user-images.githubusercontent.com/345274/133218454-014a4101-b36a-48c6-a1f6-342881974938.png" alt="Become a Patreon" height="35" width="auto"></a>
+<a href="https://github.com/sponsors/fatihak" target="_blank"><img src="https://user-images.githubusercontent.com/345274/133218454-014a4101-b36a-48c6-a1f6-342881974938.png" alt="Sponsor Fatih Ak on GitHub" height="35" width="auto"></a>
 <a href="https://www.patreon.com/akzdev" target="_blank"><img src="https://c5.patreon.com/external/logo/become_a_patron_button.png" alt="Become a Patreon" height="35" width="auto"></a>
 <a href="https://www.buymeacoffee.com/akzdev" target="_blank"><img src="https://cdn.buymeacoffee.com/buttons/default-orange.png" alt="Buy Me A Coffee" height="35" width="auto"></a>
 </p>

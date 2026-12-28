@@ -1,4 +1,6 @@
-# InkyPi Development Quick Start
+# Developing InkyPi Next
+
+InkyPi Next builds on [Fatih Ak’s InkyPi](https://github.com/fatihak/InkyPi). The Python entry point remains `src/inkypi.py`.
 
 ## Development Without Hardware
 
@@ -19,8 +21,8 @@ Traditional setup method
 
 ```bash
 # 1. Clone and setup
-git clone https://github.com/fatihak/InkyPi.git
-cd InkyPi
+git clone https://github.com/jteijema/inkypi-next.git
+cd inkypi-next
 
 # 2. Create virtual environment
 python3 -m venv venv
@@ -46,8 +48,8 @@ command -v direnv >/dev/null || nix profile install "nixpkgs#direnv" \
   && source ~/.${SHELL##*/}rc # If not already present: install direnv, add hooks to shell rc and activate
 
 # 2. Clone and setup
-git clone https://github.com/fatihak/InkyPi.git
-cd InkyPi # direnv reads .envrc -> runs devbox shell -> installs deps & activates venv
+git clone https://github.com/jteijema/inkypi-next.git
+cd inkypi-next # direnv reads .envrc -> runs devbox shell -> installs deps & activates venv
 
 # 3. Run InkyPi in developer mode via devbox
 devbox run dev # alternatively run `devbox shell` and then run `python src/inkypi.py --dev`
@@ -123,7 +125,7 @@ InkyPi relies on system packages for some features, which are normally installed
 
 The required packages can be found in this file: 
 
-https://github.com/fatihak/InkyPi/blob/main/install/debian-requirements.txt
+[Debian package list](../install/debian-requirements.txt)
 
 Use your favourite package manager (such as `apt`) to install them.
 

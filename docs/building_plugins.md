@@ -1,6 +1,6 @@
-# Building InkyPi Plugins
+# Building plugins for InkyPi Next
 
-This guide walks you through the process of creating a new plugin for InkyPi. 
+InkyPi Next retains the plugin system from [Fatih Ak’s InkyPi](https://github.com/fatihak/InkyPi). This guide explains how to create a plugin and test it on your frame.
 
 ### 1. Create a Directory for Your Plugin
 

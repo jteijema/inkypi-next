@@ -1,4 +1,11 @@
 # Attribution
+
+## Original project
+
+InkyPi Next is an independent fork of [InkyPi](https://github.com/fatihak/InkyPi), created by [Fatih Ak](https://github.com/fatihak). The rewritten interface and refresh system build on the code, documentation and hardware support developed by Fatih and the [InkyPi contributors](https://github.com/fatihak/InkyPi/graphs/contributors). Both projects are distributed under the [GNU GPL v3](../LICENSE).
+
+## Assets
+
 This project uses various fonts and icons, each with specific licensing terms. Below is a breakdown of the sources and their respective licenses. Please ensure compliance with these licenses when using or redistributing the assets.
 
 ## Font Faces

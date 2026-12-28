@@ -1,4 +1,6 @@
-# InkyPi Detailed Installation
+# Prepare Raspberry Pi OS for InkyPi Next
+
+After preparing your SD card, follow the [InkyPi Next installation steps](../README.md#installation).
 
 ## Flashing Raspberry Pi OS 
 
@@ -13,11 +15,11 @@
 3. Click Next and choose Edit Settings on the Use OS customization? screen
     - General:
         - Set hostname: enter your desired hostname
-            -  This will be used to ssh into the device & access the InkyPi UI on your network.
+            - Use this name to connect over SSH and open the InkyPi Next dashboard.
         - Set username & password
             - Do not use the default username and password on a Raspberry PI as this poses a security risk
         - Configure wireless LAN to your network
-            - The InkyPi web server will only be accessible to devices on this network
+            - Choose a trusted network. The dashboard has no login screen.
         - Set local settings to your Time zone
     - Service:
         - Enable SSH:

@@ -1,4 +1,6 @@
-# Troubleshooting
+# Troubleshooting InkyPi Next
+
+InkyPi Next keeps the `inkypi.service` name from [InkyPi](https://github.com/fatihak/InkyPi). The commands below assume the default checkout directory, `inkypi-next`.
 
 ## InkyPi Service not running
 
@@ -17,7 +19,7 @@ If the service is running, this should output `Active: active (running)`:
         CPU: 6.333s
      CGroup: /system.slice/inkypi.service
              ├─48333 bash /usr/local/bin/inkypi -d
-             └─48336 python -u /home/pi/inky/src/inkypi.py -d
+             └─48336 python -u /home/pi/inkypi-next/src/inkypi.py
 ```
 
 If the service is not running, check the logs for any errors or issues.
@@ -128,12 +130,12 @@ Note: Some displays, such as the epd4in0e, are not included in the main library 
 
 In this case, you’ll need to manually copy both the epdXinX.py and epdconfig.py files into:
 ```bash
-InkyPi/src/display/waveshare_epd/
+inkypi-next/src/display/waveshare_epd/
 ```
 
 For example, to copy the driver and epdconfig files for epd13in3E (Waveshare Spectra 6 (E6) Full Color 13.3 inch display):
 ```bash
-cd InkyPi/src/display/waveshare_epd/
+cd inkypi-next/src/display/waveshare_epd/
 curl -L -O https://raw.githubusercontent.com/waveshareteam/e-Paper/refs/heads/master/E-paper_Separate_Program/13.3inch_e-Paper_E/RaspberryPi/python/lib/epd13in3E.py
 curl -L -O https://raw.githubusercontent.com/waveshareteam/e-Paper/refs/heads/master/E-paper_Separate_Program/13.3inch_e-Paper_E/RaspberryPi/python/lib/epdconfig.py
 ```
