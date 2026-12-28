@@ -1,0 +1,35 @@
+<div class="preview">
+    {% if image_version %}
+    <button id="enlarge" aria-label="Enlarge display preview">
+        <img src="{{ url_for('main.get_current_image', v=image_version) }}" alt="Latest image sent to the frame">
+    </button>
+    {% else %}
+    <p>The preview will appear after the first update.</p>
+    {% endif %}
+</div>
+<div class="summary">
+    <p class="eyebrow">{{ config.name }} · {{ config.resolution|join(' × ') }}</p>
+    <h1 class="display-title">{{ last.plugin_instance or last.plugin_id or 'Set up your frame' }}</h1>
+    {% if last.refresh_time %}
+    <dl>
+        {% if last.playlist %}<div><dt>Playlist</dt><dd>{{ last.playlist }}</dd></div>{% endif %}
+        <div><dt>Last check</dt><dd><time datetime="{{ last.refresh_time }}">{{ last.refresh_time|format_relative_time }}</time></dd></div>
+        {% if item and item.latest_refresh_time %}
+        <div><dt>Content updated</dt><dd>{{ item.latest_refresh_time|format_relative_time }}</dd></div>
+        {% endif %}
+        <div><dt>Display cycle</dt><dd>{{ config.plugin_cycle_interval_seconds|default(3600) // 60 }} min</dd></div>
+    </dl>
+    {% else %}
+    <p class="hint">Choose a plugin below or add a calendar to your playlist.</p>
+    {% endif %}
+    <div class="display-actions">
+        {% if item %}
+        <button id="refresh" class="header-button" data-url="{{ url_for('plugin.display_plugin_instance') }}"
+                data-playlist="{{ last.playlist }}" data-plugin="{{ item.plugin_id }}" data-instance="{{ item.name }}">Refresh now</button>
+        <a id="edit-item" class="quiet" href="{{ url_for('plugin.plugin_page', plugin_id=item.plugin_id, instance=item.name) }}">Edit {{ item.name }}</a>
+        {% endif %}
+        {% if not item or item.plugin_id != 'calendar' %}
+        <a id="edit-calendar" class="quiet" href="{{ url_for('plugin.plugin_page', plugin_id='calendar', instance=calendar.name if calendar else none) }}">{{ 'Edit ' ~ calendar.name if calendar else 'Set up calendar' }}</a>
+        {% endif %}
+    </div>
+</div>

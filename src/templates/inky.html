@@ -3,70 +3,29 @@
 <head>
     {% include 'head.html' %}
     <title>{{ config.name }} · InkyPi</title>
-    <script>
-        let lastModified = null;
-        const refreshIntervalMs = 3 * 1000;
-
-        async function refreshImage() {
-            const img = document.querySelector('.image-container img');
-            if (!img) return;
-
-            try {
-                const headers = {};
-                if (lastModified) {
-                    headers['If-Modified-Since'] = lastModified;
-                }
-
-                const response = await fetch('{{ url_for("main.get_current_image") }}', { headers });
-                
-                if (response.status === 304) {
-                    return;
-                }
-
-                if (!response.ok) {
-                    console.error('Failed to fetch image:', response.status);
-                    return;
-                }
-
-                const blob = await response.blob();
-                const objectUrl = URL.createObjectURL(blob);
-                
-                img.src = objectUrl;
-                lastModified = response.headers.get('Last-Modified');
-            } catch (error) {
-                console.error('Error refreshing image:', error);
-            }
-        }
-
-        document.addEventListener('DOMContentLoaded', function() {
-            refreshImage();
-            setInterval(refreshImage, refreshIntervalMs);
-        });
-    </script>
-    <script src="{{ url_for('static', filename='scripts/image_modal.js') }}"></script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles/dashboard.css', v=frame_version) }}">
+    <script defer src="{{ url_for('static', filename='scripts/dashboard.js', v=frame_version) }}"></script>
 </head>
 <body>
     {% include 'navigation.html' %}
-    <div class="frame">
-        <h1 class="display-title">{{ config.name }}</h1>
-
-        <!-- Display the current image -->
-        <div class="image-container">
-            <img src="{{ url_for('static', filename='images/current_image.png') }}" alt="Current Image">
-        </div>
-
-        <!-- Separator -->
-        <div class="separator"></div>
+    <main class="dashboard">
+        <section id="display" data-url="{{ url_for('main.display_panel') }}">{% include 'display_panel.html' %}</section>
+        <p id="feedback" role="status"></p>
+        <dialog id="zoom" aria-label="Display preview">
+            <button aria-label="Close preview"><img alt="Latest image sent to the frame"></button>
+        </dialog>
 
         <div class="plugins-header">
-            <h2 class="plugins-title">Plugins</h2>
+            <h2 class="plugins-title" id="plugins">Plugins</h2>
             <div class="plugins-controls">
-                <button class="sort-toggle" id="sortToggle" title="Reorder plugins">Sort</button>
+                <input type="search" placeholder="Find a plugin" aria-label="Find a plugin" id="filter">
+                <button class="sort-toggle" id="sortToggle" title="Reorder plugins">Reorder</button>
                 <button class="view-toggle" id="viewToggle" title="Switch view">List</button>
             </div>
         </div>
 
-        <div class="sort-hint" id="sortHint">Drag plugins to reorder. Click "Save" when done.</div>
+        <div class="sort-hint" id="sortHint">Drag plugins into order, then choose Save.</div>
+        <p id="empty" class="hint" hidden>No matching plugins. Try another name.</p>
 
         <div class="plugins-container" id="pluginsContainer">
             {% for plugin in plugins %}
@@ -76,7 +35,7 @@
                title="{{ plugin.display_name }}"
                draggable="false">
                 <img src="{{ url_for('plugin.image', plugin_id=plugin.id, filename='icon.png') }}"
-                     alt="{{ plugin.display_name }}"
+                     alt=""
                      class="icon-image">
                 <span class="plugin-name">{{ plugin.display_name }}</span>
             </a>
@@ -114,6 +73,10 @@
             let draggedItem = null;
 
             function enableSorting() {
+                const filter = document.getElementById('filter');
+                filter.value = '';
+                filter.dispatchEvent(new Event('input'));
+                filter.disabled = true;
                 isSorting = true;
                 sortToggle.classList.add('active');
                 sortToggle.textContent = 'Save';
@@ -134,7 +97,8 @@
             function disableSorting() {
                 isSorting = false;
                 sortToggle.classList.remove('active');
-                sortToggle.textContent = 'Sort';
+                sortToggle.textContent = 'Reorder';
+                document.getElementById('filter').disabled = false;
                 sortHint.classList.remove('visible');
                 pluginsContainer.classList.remove('sorting');
 
@@ -209,10 +173,10 @@
                         body: JSON.stringify({ order: order })
                     });
                     if (!response.ok) {
-                        console.error('Failed to save plugin order');
+                        throw new Error();
                     }
                 } catch (error) {
-                    console.error('Error saving plugin order:', error);
+                    document.getElementById('feedback').textContent = 'Couldn’t save the plugin order. Try reordering again.';
                 }
             }
 
@@ -224,6 +188,6 @@
                 }
             });
         </script>
-    </div>
+    </main>
 </body>
 </html>
