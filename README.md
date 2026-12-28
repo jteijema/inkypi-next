@@ -1,18 +1,20 @@
-# InkyPi 
+# InkyPi Frame
 
-<img src="./docs/images/inky_clock.jpg" />
+Frame is a calendar-focused fork of [InkyPi](https://github.com/fatihak/InkyPi) for Raspberry Pi e-ink displays. The dashboard shows the latest preview, the last successful check and when the content was generated. Select **Refresh now** to fetch fresh content or **Edit** to change the saved item. The header shows the installed Frame version.
 
+![Frame dashboard with a sample calendar and plugin search](docs/images/frame-dashboard.png)
 
-## About InkyPi 
-InkyPi is an open-source, customizable E-Ink display powered by a Raspberry Pi. Designed for simplicity and flexibility, it allows you to effortlessly display the content you care about, with a simple web interface that makes setup and configuration effortless.
+## Keep a calendar on screen
 
-**Features**:
-- Natural paper-like aethetic: crisp, minimalist visuals that are easy on the eyes, with no glare or backlight
-- Web Interface allows you to update and configure the display from any device on your network
-- Minimize distractions: no LEDS, noise, or notifications, just the content you care about
-- Easy installation and configuration, perfect for beginners and makers alike
-- Open source project allowing you to modify, customize, and create your own plugins
-- Set up scheduled playlists to display different plugins at designated times
+1. Choose **Calendar**, add your iCal subscription links and select a layout.
+2. Choose **Add to playlist**. Save the calendar as the only item in an all-day playlist (00:00–24:00).
+3. To check for changes every 15 minutes, set both the item's refresh interval and **Settings → Advance playlist every** to 15 minutes. Use **Playlists → Show now** for the first update.
+
+The display cycle determines when the frame chooses an item. The item's schedule determines whether to fetch new content or reuse its cached image. A scheduled time of 05:00 means the first eligible turn at or after 05:00. If several playlists overlap, the shortest nonempty window wins. Equal windows favor the first playlist.
+
+After a restart, the frame resumes the remaining cycle or checks immediately if overdue. Identical images skip the physical redraw.
+
+Keep the web interface on a trusted network. Anyone who can reach it can change settings and see calendar links. Keep `src/config/device.json`, `.env`, and previews private. Use sample data in the tracked development configuration.
 
 **Plugins**:
 
@@ -53,7 +55,7 @@ To install InkyPi, follow these steps:
 
 1. Clone the repository:
     ```bash
-    git clone https://github.com/fatihak/InkyPi.git
+    git clone https://github.com/jteijema/InkyPi.git
     ```
 2. Navigate to the project directory:
     ```bash
