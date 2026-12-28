@@ -5,11 +5,11 @@
 <script src="{{static_dir}}/scripts/calendar.min.js" charset="UTF-8"></script>
 
 <div id="calendar" class="calendar" style="
---fc-page-bg-color: {{ plugin_settings.backgroundColor or white }};
---fc-border-color: {{ plugin_settings.textColor }};
---fc-today-bg-color: '';
---fc-now-indicator-color: {{ plugin_settings.nowIndicatorColor or red }};
---fc-event-border-color: {{ plugin_settings.textColor or white }};
+--fc-page-bg-color: {{ plugin_settings.backgroundColor or 'white' }};
+--fc-border-color: {{ plugin_settings.textColor or 'black' }};
+--fc-today-bg-color: transparent;
+--fc-now-indicator-color: {{ plugin_settings.nowIndicatorColor or 'red' }};
+--fc-event-border-color: {{ plugin_settings.textColor or 'white' }};
 
 --fc-small-font-size: {{ 0.85 * font_scale }}em;
 --fc-title-font-size: {{ 1.75 * font_scale }}em;
@@ -36,8 +36,7 @@
             events: events,
             now: '{{ current_dt }}',
             timeZone: '{{ timezone }}',
-            contentHeight: '100%',
-            slotDuration: '01:00:00',
+            height: '100%',
             expandRows: true,
             locale: "{{ plugin_settings.language or 'en' }}",
             firstDay: "{{ plugin_settings.weekStartDay or 0}}",
@@ -45,6 +44,8 @@
             slotMinTime: "{{ plugin_settings.startTimeInterval or 00}}:00:00",
             slotMaxTime: "{{ plugin_settings.endTimeInterval or 24}}:00:00",
             eventTimeFormat: timeFormat,
+            {% if view in ['timeGridWeek', 'timeGrid'] %}displayEventEnd: false,{% endif %}
+            {% if view in ['dayGridMonth', 'dayGrid'] %}dayMaxEvents: true,{% endif %}
             displayEventTime: {{ (plugin_settings.displayEventTime == "true") | tojson}},
             weekends:  {{ (plugin_settings.displayWeekends == "true") | tojson}},
             nowIndicator: {{ (plugin_settings.displayNowIndicator == "true") | tojson}},
@@ -59,6 +60,7 @@
             slotDuration: "01:00:00"
         });
         calendar.render();
+        document.fonts.ready.then(() => calendar.updateSize());
     });
 </script>
 
