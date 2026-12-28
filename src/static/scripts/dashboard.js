@@ -31,6 +31,7 @@
     }
     setInterval(check, 30000);
     document.addEventListener('visibilitychange', check);
+    document.addEventListener('display-finished', check);
 
     zoom.addEventListener('click', () => zoom.close());
     panel.addEventListener('click', async event => {

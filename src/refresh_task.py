@@ -1,4 +1,6 @@
 import threading
+from io import BytesIO
+from time import monotonic
 from collections import deque
 from uuid import uuid4
 import os
@@ -30,6 +32,8 @@ class RefreshTask:
         # A browser may collect its result after another update has begun.
         self._finished = deque(maxlen=16)
         self.last_attempt_failed = False
+        self.phase = None
+        self._preview = None
 
     def start(self):
         """Starts the background thread for refreshing the display."""
@@ -50,34 +54,41 @@ class RefreshTask:
 
     def _run(self):
         """Only this thread drives the panel. Never hold the condition during I/O."""
-        first_check = True
+        deadline = None
         while True:
             with self.condition:
                 if not self.running:
                     return
                 interval = self.device_config.get_config("plugin_cycle_interval_seconds", default=3600)
                 try:
-                    delay = self._startup_delay(interval) if first_check else interval
+                    if deadline is None:
+                        deadline = monotonic() + self._startup_delay(interval)
                 except (ValueError, TypeError, pytz.UnknownTimeZoneError):
                     logger.exception("Invalid saved refresh time or timezone")
-                    delay = 0
-                first_check = False
+                    deadline = monotonic()
                 self.condition.wait_for(
                     lambda: not self.running or self.manual_update_request or self._config_changed,
-                    timeout=delay,
+                    timeout=max(0, deadline - monotonic()),
                 )
                 if not self.running:
                     return
-                self._config_changed = False
                 self.busy = True
                 request = self.manual_update_request
+                preview = request and isinstance(request[1], Preview)
+                if not preview:
+                    self._config_changed = False
+                    self.phase = "render"
 
             failed = False
             try:
-                self._refresh(request[1] if request else None)
+                if preview:
+                    self._render_preview(*request)
+                else:
+                    self._refresh(request[1] if request else None)
             except Exception:
                 failed = True
-                self.last_attempt_failed = True
+                if not preview:
+                    self.last_attempt_failed = True
                 logger.exception('Exception during refresh')
             finally:
                 with self.condition:
@@ -85,6 +96,9 @@ class RefreshTask:
                         self._finished.append((request[0], "failed" if failed else "complete"))
                         self.manual_update_request = None
                     self.busy = False
+                    self.phase = None
+                    if not preview:
+                        deadline = monotonic() + interval
                     self.condition.notify_all()
 
     def _refresh(self, action):
@@ -105,6 +119,8 @@ class RefreshTask:
         image = action.execute(plugin, self.device_config, now)
         image_hash = compute_image_hash(image)
         if image_hash != latest.image_hash or not os.path.exists(self.device_config.current_image_file):
+            with self.condition:
+                self.phase = "display"
             self.display_manager.display_image(image, image_settings=plugin.config.get("image_settings", []))
         else:
             logger.info("Image unchanged, skipping physical refresh.")
@@ -131,6 +147,7 @@ class RefreshTask:
                 return None
             job_id = uuid4().hex
             self.manual_update_request = (job_id, refresh_action)
+            self.phase = "preview" if isinstance(refresh_action, Preview) else "render"
             self.busy = True
             self.condition.notify_all()
             return job_id
@@ -140,6 +157,22 @@ class RefreshTask:
             if self.manual_update_request and self.manual_update_request[0] == job_id:
                 return "running" if self.running else "failed"
             return dict(self._finished).get(job_id)
+
+    def _render_preview(self, job_id, action):
+        with action.uploads:
+            plugin = get_plugin_instance(self.device_config.get_plugin(action.plugin_id))
+            image = action.execute(plugin, self.device_config, self._get_current_datetime())
+            output = BytesIO()
+            image.save(output, "PNG")
+            with self.condition:
+                self._preview = (job_id, output.getvalue(), monotonic() + 600)
+
+    def preview_image(self, job_id):
+        with self.condition:
+            if self._preview and monotonic() >= self._preview[2]:
+                self._preview = None
+            if self._preview and self._preview[0] == job_id:
+                return self._preview[1]
 
     def signal_config_change(self):
         """Notify the background thread that config has changed (e.g., interval updated)."""
@@ -233,6 +266,12 @@ class ManualRefresh(RefreshAction):
     def get_plugin_id(self):
         """Return the plugin ID associated with this refresh."""
         return self.plugin_id
+
+class Preview(ManualRefresh):
+    def __init__(self, plugin_id, plugin_settings, uploads):
+        super().__init__(plugin_id, plugin_settings)
+        self.uploads = uploads
+
 
 class PlaylistRefresh(RefreshAction):
     """Performs a refresh using a plugin instance within a playlist context.

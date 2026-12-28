@@ -19,3 +19,13 @@
         </svg>
     </button>
 </header>
+<aside id="render-status" hidden>
+    <span role="status" aria-live="polite"></span>
+    <button class="quiet" type="button" id="view-preview" hidden>View preview</button>
+    <button class="quiet" type="button" id="dismiss-status" aria-label="Dismiss status" hidden>×</button>
+</aside>
+<dialog id="browser-preview" aria-label="Browser preview">
+    <form method="dialog"><strong>Browser preview</strong><button class="quiet">Close</button></form>
+    <img alt="Preview of the current plugin settings">
+    <p class="hint">The display hasn’t changed. This preview is available for up to 10 minutes.</p>
+</dialog>

@@ -16,6 +16,10 @@ See [Contributing](CONTRIBUTING.md) to report a bug or propose a change. Coding 
 
 The dashboard shows the last successful check and when the content was generated. Select **Refresh now** to fetch fresh content or **Edit** to change the saved item. You can keep using the dashboard while the screen updates.
 
+In the plugin editor, **Preview in browser** uses your unsaved settings without changing the display or playlist. The Pi renders the image, so plugins can still call external services and incur API charges. **Show once on display** sends the result to the physical frame.
+
+The status box and tab title track rendering and display updates. If you navigate away in the same tab, choose **View preview** to reopen the latest preview for up to 10 minutes.
+
 ## Keep a calendar on screen
 
 1. Choose **Calendar**, add your iCal subscription links and select a layout.

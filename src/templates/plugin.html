@@ -72,7 +72,9 @@
                 }
             });
 
-            if (action == "add_to_playlist"){
+            if (action === 'preview') {
+                url = '{{ url_for("plugin.preview") }}';
+            } else if (action == "add_to_playlist"){
                 url = '{{ url_for("playlist.add_plugin") }}';
                 const scheduleFormData = new FormData(scheduleForm);
                 const scheduleData = {};
@@ -93,6 +95,10 @@
                 // Handle the response
                 if (!response.ok) {
                     showResponseModal('failure', result.error || 'Couldn’t save your changes. Try again.');
+                    return;
+                }
+                if (action === 'preview') {
+                    trackPreview(result.status_url);
                     return;
                 }
                 showResponseModal('success', action === 'update_instance' ? 'Saved. The frame will use these settings on the next content refresh.' : result.message);
@@ -392,14 +398,16 @@
             <input type="hidden" name="plugin_id" value="{{ plugin.id }}">
 
             <div class="buttons-container">
+                <button type="button" data-render onclick="handleAction('preview')" class="quiet">Preview in browser</button>
+                <button type="button" data-render onclick="handleAction()" class="quiet">Show once on display</button>
                 {% if plugin_instance %}
                     <button type="button" onclick="openModal('scheduleModal')" class="quiet">Save a copy</button>
                     <button type="button" onclick="handleAction('update_instance')" class="action-button">Save changes</button>
                 {% else %}
-                    <button type="button" onclick="handleAction()" class="quiet">Show once</button>
                     <button type="button" onclick="openModal('scheduleModal')" class="action-button right">Add to playlist</button>
                 {% endif %}
             </div>
+            <p class="hint">Preview uses your current settings without saving or updating the display.{% if plugin.id in ['ai_text', 'ai_image'] %} Each preview can incur API charges.{% endif %}</p>
         </form>
     </div>
 

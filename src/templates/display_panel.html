@@ -10,7 +10,9 @@
 <div class="summary">
     <p class="eyebrow">{{ config.name }} · {{ config.resolution|join(' × ') }}</p>
     <h1 class="display-title">{{ last.plugin_instance or last.plugin_id or 'Set up your frame' }}</h1>
-    {% if busy %}
+    {% if previewing %}
+        <p class="hint" role="status">Rendering a browser preview. The display is unchanged.</p>
+    {% elif busy %}
     <p class="hint" role="status">Refreshing the frame… You can leave this page.</p>
     {% elif failed %}
     <p class="danger" role="alert">The last refresh failed. Check the <a href="{{ url_for('settings.settings_page') }}">device log</a> for details.</p>

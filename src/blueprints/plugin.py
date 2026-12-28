@@ -1,7 +1,8 @@
 from flask import Blueprint, request, jsonify, current_app, render_template, send_from_directory, url_for
 from plugins.plugin_registry import get_plugin_instance
 from utils.app_utils import resolve_path, handle_request_files, parse_form
-from refresh_task import ManualRefresh, PlaylistRefresh
+from refresh_task import ManualRefresh, PlaylistRefresh, Preview
+from tempfile import TemporaryDirectory
 import json
 import os
 import logging
@@ -201,7 +202,7 @@ def update_plugin_instance(instance_name):
     return jsonify({"success": True, "message": f"Updated plugin instance {instance_name}."})
 
 def _busy_response():
-    return jsonify(error="The frame is already refreshing. Try again when it finishes."), 409
+    return jsonify(error="The frame is busy. Try again when rendering finishes."), 409
 
 
 def _start_refresh(action):
@@ -213,6 +214,24 @@ def _start_refresh(action):
         return _busy_response()
     location = url_for('plugin.refresh_status', job_id=job_id)
     return jsonify(status="running", status_url=location), 202, {"Location": location}
+
+
+@plugin_bp.get('/api/refresh')
+def activity():
+    task = current_app.config['REFRESH_TASK']
+    preview_id = request.args.get("preview")
+    state = task.status(preview_id) if preview_id else None
+    if state == "complete" and task.preview_image(preview_id) is None:
+        state = "expired"
+    return jsonify(phase=task.phase, preview=state, failed=task.last_attempt_failed), 200, {"Cache-Control": "no-store"}
+
+
+@plugin_bp.get('/api/refresh/<job_id>/preview')
+def preview_image(job_id):
+    data = current_app.config['REFRESH_TASK'].preview_image(job_id)
+    if data is None:
+        return jsonify(error="Preview expired."), 404
+    return data, 200, {"Content-Type": "image/png", "Cache-Control": "private, no-store"}
 
 
 @plugin_bp.get('/api/refresh/<job_id>')
@@ -245,6 +264,26 @@ def display_plugin_instance():
         return _start_refresh(PlaylistRefresh(playlist, plugin_instance, force=True))
     except Exception as e:
         return jsonify({"error": f"An error occurred: {str(e)}"}), 500
+
+@plugin_bp.post('/preview')
+def preview():
+    settings = parse_form(request.form)
+    plugin_id = settings.pop("plugin_id", None)
+    if not plugin_id or not current_app.config['DEVICE_CONFIG'].get_plugin(plugin_id):
+        return jsonify(error="Plugin not found."), 404
+    if current_app.config['REFRESH_TASK'].busy:
+        return _busy_response()
+    uploads = TemporaryDirectory()
+    try:
+        settings.update(handle_request_files(request.files, request.form, directory=uploads.name))
+        response = _start_refresh(Preview(plugin_id, settings, uploads))
+        if response[1] == 202:
+            uploads = None  # The worker owns the files until rendering finishes.
+        return response
+    finally:
+        if uploads:
+            uploads.cleanup()
+
 
 @plugin_bp.route('/update_now', methods=['POST'])
 def update_now():
