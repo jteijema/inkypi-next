@@ -57,7 +57,7 @@ class Calendar(BasePlugin):
         template_params = {
             "view": view,
             "events": events,
-            "current_dt": current_dt.replace(minute=0, second=0, microsecond=0).isoformat(),
+            "current_dt": current_dt.isoformat(),
             "timezone": timezone,
             "plugin_settings": settings,
             "time_format": time_format,
@@ -73,7 +73,9 @@ class Calendar(BasePlugin):
     def fetch_ics_events(self, calendar_urls, colors, tz, start_range, end_range):
         parsed_events = []
 
-        for calendar_url, color in zip(calendar_urls, colors):
+        colors = colors or []
+        for index, calendar_url in enumerate(calendar_urls):
+            color = colors[index] if index < len(colors) else "#007BFF"
             cal = self.fetch_calendar(calendar_url)
             events = recurring_ical_events.of(cal).between(start_range, end_range)
             contrast_color = self.get_contrast_color(color)
@@ -81,7 +83,7 @@ class Calendar(BasePlugin):
             for event in events:
                 start, end, all_day = self.parse_data_points(event, tz)
                 parsed_event = {
-                    "title": str(event.get("summary")),
+                    "title": str(event.get("summary") or "Busy"),
                     "start": start,
                     "backgroundColor": color,
                     "textColor": contrast_color,
@@ -120,7 +122,7 @@ class Calendar(BasePlugin):
         all_day = False
         dtstart = event.decoded("dtstart")
         if isinstance(dtstart, datetime):
-            start = dtstart.astimezone(tz).isoformat()
+            start = (tz.localize(dtstart) if dtstart.tzinfo is None else dtstart.astimezone(tz)).isoformat()
         else:
             start = dtstart.isoformat()
             all_day = True
@@ -129,7 +131,7 @@ class Calendar(BasePlugin):
         if "dtend" in event:
             dtend = event.decoded("dtend")
             if isinstance(dtend, datetime):
-                end = dtend.astimezone(tz).isoformat()
+                end = (tz.localize(dtend) if dtend.tzinfo is None else dtend.astimezone(tz)).isoformat()
             else:
                 end = dtend.isoformat()
         elif "duration" in event:
@@ -144,9 +146,13 @@ class Calendar(BasePlugin):
         try:
             response = requests.get(calendar_url, timeout=30)
             response.raise_for_status()
-            return icalendar.Calendar.from_ical(response.text)
-        except Exception as e:
-            raise RuntimeError(f"Failed to fetch iCalendar url: {str(e)}")
+        except requests.RequestException:
+            # Request errors may include a private feed token in the URL.
+            raise RuntimeError("Couldn’t download the calendar. Check the feed link and network connection.") from None
+        try:
+            return icalendar.Calendar.from_ical(response.content)
+        except ValueError:
+            raise RuntimeError("The feed did not return a valid iCalendar file.") from None
 
     def get_contrast_color(self, color):
         """

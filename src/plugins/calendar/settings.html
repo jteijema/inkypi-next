@@ -1,64 +1,73 @@
-<div>
-  <label class="form-label">Calendars:</label>
+<section class="calendar-feeds">
+  <h2>Calendar feeds</h2>
+  <p class="hint">Paste an iCal subscription link for each calendar. Choose a color to identify its events.</p>
   <div id="calendarList"></div>
-  <button type="button" id="addCalendarBtn" class="form-input collapsible" onclick="addCalendarInput('', '#007BFF')">Add Calendar</button>
-</div>
+  <button type="button" id="addCalendarBtn" class="quiet" onclick="addCalendarInput('', '#007BFF')">Add another feed</button>
+</section>
 
-<div class="form-group">
-    <div class="form-group">
-        <label class="form-label">Layout: </label>
-        <div class="button-group" id="viewSelector">
+<section class="calendar-layout">
+        <h2>Layout</h2>
+        <div class="button-group" id="viewSelector" role="group" aria-label="Calendar layout">
             <button type="button" data-value="timeGridDay" onclick="selectView(this)">Day</button>
             <button type="button" data-value="timeGridWeek" onclick="selectView(this)">Week</button>
-            <button type="button" data-value="dayGrid" onclick="selectView(this)">Multi-Week</button>
+            <button type="button" data-value="dayGrid" onclick="selectView(this)">Weeks</button>
             <button type="button" data-value="dayGridMonth" onclick="selectView(this)">Month</button>
             <button type="button" data-value="listMonth" onclick="selectView(this)">List</button>
         </div>
-    </div>
     <input type="hidden" name="viewMode" id="viewMode" value="timeGridDay">
+    <div class="calendar-fields">
     <div class="form-group">
-        <label for="language" class="form-label">Language:</label>
+        <label for="language" class="form-label">Language</label>
         <select id="language" name="language" class="form-input">
             {% for code, name in locale_map.items() %}
                 <option value="{{ code }}">{{ name }}</option>
             {% endfor %}
         </select>
     </div>
-</div>
+    <div class="form-group">
+        <label for="fontSize" class="form-label">Text size</label>
+        <select id="fontSize" name="fontSize" class="form-input">
+            {% for value, label in [('x-small','Extra small'),('smaller','Smaller'),('small','Small'),('normal','Normal'),('large','Large'),('larger','Larger'),('x-large','Extra large')] %}
+            <option value="{{ value }}">{{ label }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    </div>
+</section>
 
-<div class="form-group">
-    <label for="displayTitle" class="form-label">Display: </label>
+<section>
+    <h2>Show on the calendar</h2>
+    <div class="calendar-options">
 
     <div class="form-group">
       <input type="checkbox" id="displayTitle" name="displayTitle" value="true" checked onclick="this.value=this.checked ? 'true' : 'false';">
-      <span>Title</span>
+      <label for="displayTitle">Title</label>
     </div>
 
     <div class="form-group">
         <input type="checkbox" id="displayWeekends" name="displayWeekends" value="true" checked onclick="this.value=this.checked ? 'true' : 'false';">
-        <span>Weekends</span>
+        <label for="displayWeekends">Weekends</label>
     </div>
 
     <div class="form-group">
       <input type="checkbox" id="displayEventTime" name="displayEventTime" value="true" checked onclick="this.value=this.checked ? 'true' : 'false';">
-      <span>Event Time</span>
+      <label for="displayEventTime">Event times</label>
     </div>
 
     <div class="form-group" data-visible-modes="timeGridDay,timeGridWeek">
       <input type="checkbox" id="displayNowIndicator" name="displayNowIndicator" value="true" checked onclick="this.value=this.checked ? 'true' : 'false';">
-      <span>Now Indicator</span>
-      <input type="color" id="nowIndicatorColor" name="nowIndicatorColor" class="color-picker" value="#ff0000">
+      <label for="displayNowIndicator">Current time</label>
+      <input type="color" id="nowIndicatorColor" name="nowIndicatorColor" aria-label="Current time line color" class="color-picker" value="#ff0000">
     </div>
 
     <div class="form-group" data-visible-modes="timeGridWeek">
       <input type="checkbox" id="displayPreviousDays" name="displayPreviousDays" value="true" checked onclick="this.value=this.checked ? 'true' : 'false';">
-      <span>Previous Days</span>
+      <label for="displayPreviousDays">Earlier days this week</label>
     </div>
-</div>
-
-<div class="form-group">
+    </div>
+<div class="calendar-fields">
     <div class="form-group nowrap" data-visible-modes="timeGridWeek,dayGridMonth,dayGrid">
-        <label for="weekStartDay" class="form-label">Week Start Day:</label>
+        <label for="weekStartDay" class="form-label">Week starts on</label>
         <select id="weekStartDay" name="weekStartDay" class="form-input">
             <option value="0">Sunday</option>
             <option value="1">Monday</option>
@@ -71,36 +80,43 @@
     </div>
 
     <div class="form-group nowrap" data-visible-modes="timeGridDay,timeGridWeek">
-        <label for="interval">Time Interval:</label>
+        <label for="startTimeInterval">Hours shown</label>
         <input type="number" id="startTimeInterval" name="startTimeInterval" class="form-input" min="0" max="24" placeholder="00">
         -
-        <input type="number" id="endTimeInterval" name="endTimeInterval" class="form-input" min="0" max="24" placeholder="24">
+        <input type="number" id="endTimeInterval" name="endTimeInterval" aria-label="End hour" class="form-input" min="0" max="24" placeholder="24">
     </div>
 
     <div class="form-group nowrap" data-visible-modes="dayGrid">
-        <label for="interval">Display Weeks:</label>
+        <label for="displayWeeks">Number of weeks</label>
         <input type="number" id="displayWeeks" name="displayWeeks" class="form-input" min="1" max="52" placeholder="4">
     </div>
 
-    <div class="form-group nowrap">
-        <label for="fontSize" class="form-label">Font Size:</label>
-        <select id="fontSize" name="fontSize" class="form-input">
-            <option value="x-small">Extra Small</option>
-            <option value="smaller">Smaller</option>
-            <option value="small">Small</option>
-            <option value="normal">Normal</option>
-            <option value="large">Large</option>
-            <option value="larger">Larger</option>
-            <option value="x-large">Extra Larger</option>
-        </select>
-    </div>
 </div>
+</section>
+
+<style>
+    .settings-container > section { margin-bottom: 24px; }
+    .settings-container > section h2 { font-size: 1.05rem; margin-bottom: 8px; }
+    #calendarList .calendar-entry { display: grid; grid-template-columns: auto minmax(0,1fr) auto; gap: 8px; }
+    .calendar-entry input[type="text"] { width: 100%; }
+    .calendar-entry .remove-btn { margin: 0; width: 36px; height: 40px; }
+    .calendar-fields { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%, 290px),1fr)); gap: 0 20px; }
+    .calendar-fields .form-input { min-width: 0; width: 6rem; }
+    .calendar-options { display: flex; gap: 0 22px; flex-wrap: wrap; }
+    .calendar-options .form-group { flex: none; gap: 7px; }
+    .calendar-options input[type="checkbox"] { width: 17px; height: 17px; }
+    #viewSelector { display: grid; grid-template-columns: repeat(5, 1fr); margin: 12px 0; }
+    #viewSelector button { padding: 10px 0; font-size: clamp(.72rem, 3.3vw, .95rem); }
+</style>
 
 <script>
     function selectView(button) {
       // Remove 'active' from all buttons
       const buttons = document.querySelectorAll('#viewSelector button');
-      buttons.forEach(btn => btn.classList.remove('active'));
+      buttons.forEach(btn => {
+          btn.classList.remove('active');
+          btn.setAttribute('aria-pressed', btn === button);
+      });
 
       // Add 'active' to the clicked button
       button.classList.add('active');
@@ -138,6 +154,7 @@
 
         const colorInput = document.createElement('input');
         colorInput.type = 'color';
+        colorInput.setAttribute('aria-label', 'Event color');
         colorInput.name = 'calendarColors[]';
         colorInput.classList.add('color-picker')
         colorInput.value = color;
@@ -145,7 +162,10 @@
         const urlInput = document.createElement('input');
         urlInput.type = 'text';
         urlInput.name = 'calendarURLs[]';
-        urlInput.placeholder = 'Calendar URL';
+        urlInput.placeholder = 'https://…/calendar.ics';
+        urlInput.setAttribute('aria-label', 'Calendar feed URL');
+        urlInput.spellcheck = false;
+        urlInput.autocomplete = 'off';
         urlInput.required = true;
         urlInput.classList.add('form-input');
         urlInput.value = url;
@@ -153,8 +173,12 @@
         const removeBtn = document.createElement('button');
         removeBtn.type = 'button';
         removeBtn.innerText = '✕';
+        removeBtn.setAttribute('aria-label', 'Remove feed');
         removeBtn.classList.add('remove-btn');
-        removeBtn.onclick = () => wrapper.remove();
+        removeBtn.onclick = () => {
+            if (calendarList.childElementCount > 1) wrapper.remove();
+            else { urlInput.value = ''; urlInput.focus(); }
+        };
 
         wrapper.appendChild(colorInput);
         wrapper.appendChild(urlInput);
@@ -175,37 +199,21 @@
         let fontSize = "normal";
 
         if (loadPluginSettings) {
-            viewMode = pluginSettings.viewMode;
-            language = pluginSettings.language;
-            fontSize = pluginSettings.fontSize;
-
-            document.getElementById('displayTitle').checked = pluginSettings.displayTitle;
-            document.getElementById('displayTitle').value = pluginSettings.displayTitle;
-
-            document.getElementById('displayWeekends').checked = pluginSettings.displayWeekends;
-            document.getElementById('displayWeekends').value = pluginSettings.displayWeekends;
-
-            document.getElementById('displayEventTime').checked = pluginSettings.displayEventTime;
-            document.getElementById('displayEventTime').value = pluginSettings.displayEventTime;
-
-            document.getElementById('displayNowIndicator').checked = pluginSettings.displayNowIndicator;
-            document.getElementById('displayNowIndicator').value = pluginSettings.displayNowIndicator;
-            document.getElementById('nowIndicatorColor').value = pluginSettings.nowIndicatorColor;
-
-            document.getElementById('displayPreviousDays').checked = pluginSettings.displayPreviousDays;
-            document.getElementById('displayPreviousDays').value = pluginSettings.displayPreviousDays;
-
-            document.getElementById('weekStartDay').value = pluginSettings.weekStartDay;
-
-            document.getElementById("startTimeInterval").value = pluginSettings.startTimeInterval;
-            document.getElementById("endTimeInterval").value = pluginSettings.endTimeInterval;
-
-            document.getElementById("displayWeeks").value = pluginSettings.displayWeeks;
+            viewMode = pluginSettings.viewMode || viewMode;
+            language = pluginSettings.language || language;
+            fontSize = pluginSettings.fontSize || fontSize;
+            for (const box of document.querySelectorAll('.calendar-options input[type=checkbox]')) {
+                box.checked = String(pluginSettings[box.id]) === 'true';
+                box.value = String(box.checked);
+            }
+            for (const id of ['nowIndicatorColor', 'weekStartDay', 'startTimeInterval', 'endTimeInterval', 'displayWeeks']) {
+                if (pluginSettings[id] != null) document.getElementById(id).value = pluginSettings[id];
+            }
             
-            if (pluginSettings["calendarURLs[]"]) {
+            if (pluginSettings["calendarURLs[]"]?.length) {
                 calendars = pluginSettings["calendarURLs[]"].map((url, i) => ({
                     url: url || '',
-                    color: pluginSettings["calendarColors[]"][i]  || '#007BFF'
+                    color: pluginSettings["calendarColors[]"]?.[i] || '#007BFF'
                 }));
             }
         }
@@ -213,6 +221,7 @@
         // populate view mode
         viewModeInput.value = viewMode
         viewButtons.forEach(btn => {
+            btn.setAttribute('aria-pressed', btn.dataset.value === viewMode);
             if (btn.getAttribute('data-value') === viewMode) {
                 btn.classList.add('active');
             } else {

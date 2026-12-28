@@ -50,11 +50,12 @@
         }
 
         async function handleAction(action) {
+            const form = document.getElementById('settingsForm');
+            if (document.getElementById('calendarList') && !form.reportValidity()) return;
             const loadingIndicator = document.getElementById('loadingIndicator');
             loadingIndicator.style.display = 'block';
 
             // Gather plugin settings form data
-            const form = document.getElementById('settingsForm');
             const scheduleForm = document.getElementById('scheduleForm');
 
             const formData = new FormData(form);
@@ -90,11 +91,11 @@
                 const response = await fetch(url, {method: method, body: formData});
                 const result = await response.json();
                 // Handle the response
-                if (response.ok) {
-                    showResponseModal('success', `Success! ${result.message}`);
-                } else {
-                    showResponseModal('failure', `Error!  ${result.error}`);
+                if (!response.ok) {
+                    showResponseModal('failure', result.error || 'Couldn’t save your changes. Try again.');
+                    return;
                 }
+                showResponseModal('success', action === 'update_instance' ? 'Saved. The frame will use these settings on the next content refresh.' : result.message);
                 closeModal('scheduleModal');
 
                 if (clearFormOnSubmit) {
@@ -121,6 +122,8 @@
         }
 
         function openModal(modal_id) {
+            if (modal_id === 'scheduleModal' && document.getElementById('calendarList') &&
+                !document.getElementById('settingsForm').reportValidity()) return;
             // Handle refresh settings modal specially with the manager
             if (modal_id === 'refreshSettingsModal' && editRefreshManager) {
                 editRefreshManager.open({ refreshSettings });
@@ -391,11 +394,11 @@
 
             <div class="buttons-container">
                 {% if plugin_instance %}
-                    <button type="button" onclick="handleAction('update_instance')" class="action-button">Save</button>
-                    <button type="button" onclick="openModal('scheduleModal')" class="action-button right">Save As...</button>
+                    <button type="button" onclick="openModal('scheduleModal')" class="quiet">Save a copy</button>
+                    <button type="button" onclick="handleAction('update_instance')" class="action-button">Save changes</button>
                 {% else %}
-                    <button type="button" onclick="handleAction()" class="action-button left">Update Now</button>
-                    <button type="button" onclick="openModal('scheduleModal')" class="action-button right">Add to Playlist</button>
+                    <button type="button" onclick="handleAction()" class="quiet">Show once</button>
+                    <button type="button" onclick="openModal('scheduleModal')" class="action-button right">Add to playlist</button>
                 {% endif %}
             </div>
         </form>
@@ -438,8 +441,8 @@
                     </select>
                 </div>
                 <div class="form-group">
-                    <label for="instance" class="form-label">Instance Name:</label>
-                    <input type="text" id="instance" name="instance_name" placeholder="Type something..." required class="form-input">
+                    <label for="instance" class="form-label">Name in playlist</label>
+                    <input type="text" id="instance" name="instance_name" placeholder="e.g. Morning" required class="form-input">
                 </div>
 
                 {% set prefix = "add" %}
