@@ -54,6 +54,11 @@
       <label for="displayEventTime">Event times</label>
     </div>
 
+    <div class="form-group" data-visible-modes="dayGrid,dayGridMonth">
+      <input type="checkbox" id="equalWeekHeights" name="equalWeekHeights" value="true" onclick="this.value=this.checked ? 'true' : 'false';">
+      <label for="equalWeekHeights">Equal week heights</label>
+    </div>
+
     <div class="form-group" data-visible-modes="timeGridDay,timeGridWeek">
       <input type="checkbox" id="displayNowIndicator" name="displayNowIndicator" value="true" checked onclick="this.value=this.checked ? 'true' : 'false';">
       <label for="displayNowIndicator">Current time</label>

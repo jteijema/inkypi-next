@@ -60,6 +60,10 @@
             slotDuration: "01:00:00"
         });
         calendar.render();
+        {% if view in ['dayGridMonth', 'dayGrid'] and plugin_settings.equalWeekHeights == 'true' %}
+        const weekRows = calendarEl.querySelectorAll('.fc-daygrid-body tbody > tr');
+        calendarEl.style.setProperty('--week-row-height', `${100 / weekRows.length}%`);
+        {% endif %}
         document.fonts.ready.then(() => calendar.updateSize());
     });
 </script>

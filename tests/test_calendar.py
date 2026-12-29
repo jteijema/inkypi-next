@@ -32,3 +32,21 @@ def test_feed_failure_hides_private_url(monkeypatch):
         Calendar({"id": "calendar"}).fetch_calendar("https://example.org/private-token")
     assert "private-token" not in str(error.value)
     assert error.value.__suppress_context__
+
+
+@pytest.mark.parametrize(
+    ("view", "settings", "equal_heights"),
+    [
+        ("dayGrid", {}, False),
+        ("dayGridMonth", {"equalWeekHeights": "false"}, False),
+        ("dayGrid", {"equalWeekHeights": "true"}, True),
+        ("dayGridMonth", {"equalWeekHeights": "true"}, True),
+        ("timeGridWeek", {"equalWeekHeights": "true"}, False),
+    ],
+)
+def test_equal_week_heights_is_opt_in_for_week_grids(view, settings, equal_heights):
+    template = Calendar({"id": "calendar"}).env.get_template("calendar.html")
+    html = template.render(
+        view=view, plugin_settings=settings, events=[], font_scale=1,
+    )
+    assert ("--week-row-height" in html) == equal_heights
