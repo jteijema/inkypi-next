@@ -71,6 +71,33 @@ class PlaylistManager:
         """Initialize PlaylistManager with a list of playlists."""
         self.playlists = playlists if playlists is not None else []
         self.active_playlist = active_playlist
+        # Keys are :MM (hourly) or HH:MM (daily); values identify saved items.
+        self.schedule = {}
+        self.schedule_enabled = False
+
+    @property
+    def uses_schedule(self):
+        return self.schedule_enabled or not any(p.plugins for p in self.playlists)
+
+    def scheduled_item(self, when):
+        clock = when.strftime("%H:%M")
+        key = self.schedule.get(clock) or self.schedule.get(clock[2:])
+        if key:
+            for playlist in self.playlists:
+                item = playlist.find_plugin(*key)
+                if item:
+                    return playlist, item
+
+    def next_entry(self, now):
+        if not self.schedule:
+            return None
+        # Walk real minutes so skipped and repeated local hours follow the frame clock.
+        minute = int(now.timestamp()) // 60
+        for offset in range(1, 26 * 60 + 1):
+            when = datetime.fromtimestamp((minute + offset) * 60, now.tzinfo)
+            match = self.scheduled_item(when)
+            if match:
+                return when, match[1]
 
     def get_playlist_names(self):
         """Returns a list of all playlist names."""
@@ -140,15 +167,20 @@ class PlaylistManager:
     def to_dict(self):
         return {
             "playlists": [p.to_dict() for p in self.playlists],
+            "schedule": self.schedule,
+            "schedule_enabled": self.schedule_enabled,
             "active_playlist": self.active_playlist
         }
 
     @classmethod
     def from_dict(cls, data):
-        return cls(
+        manager = cls(
             playlists=[Playlist.from_dict(p) for p in data.get("playlists", [])],
             active_playlist=data.get("active_playlist")
         )
+        manager.schedule = data.get("schedule", {})
+        manager.schedule_enabled = data.get("schedule_enabled", False)
+        return manager
 
     @staticmethod
     def should_refresh(latest_refresh, interval_seconds, current_time):

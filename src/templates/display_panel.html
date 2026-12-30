@@ -19,15 +19,18 @@
     {% endif %}
     {% if last.refresh_time %}
     <dl>
-        {% if last.playlist %}<div><dt>Playlist</dt><dd>{{ last.playlist }}</dd></div>{% endif %}
+        {% if not scheduled and last.playlist %}<div><dt>Playlist</dt><dd>{{ last.playlist }}</dd></div>{% endif %}
         <div><dt>Last check</dt><dd><time datetime="{{ last.refresh_time }}">{{ last.refresh_time|format_relative_time }}</time></dd></div>
         {% if item and item.latest_refresh_time %}
         <div><dt>Content updated</dt><dd>{{ item.latest_refresh_time|format_relative_time }}</dd></div>
         {% endif %}
-        <div><dt>Display cycle</dt><dd>{{ config.plugin_cycle_interval_seconds|default(3600) // 60 }} min</dd></div>
+        {% if not scheduled %}<div><dt>Display cycle</dt><dd>{{ config.plugin_cycle_interval_seconds|default(3600) // 60 }} min</dd></div>{% endif %}
     </dl>
     {% else %}
-    <p class="hint">Choose a plugin below or add a calendar to your playlist.</p>
+    <p class="hint">Choose a plugin below to set up your frame.</p>
+    {% endif %}
+    {% if scheduled %}
+    <p class="hint"><a href="{{ url_for('playlist.schedule') }}">{% if upcoming %}Next: {{ upcoming[1].name }} · {{ upcoming[0].strftime('%a %H:%M') }} {{ zone }}{% else %}Set up a schedule{% endif %}</a></p>
     {% endif %}
     <div class="display-actions">
         {% if item %}

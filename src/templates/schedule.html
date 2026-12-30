@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    {% include 'head.html' %}
+    <title>Schedule · InkyPi Next</title>
+    <style>
+        main { max-width: 800px; margin: auto; overflow-wrap:anywhere; }
+        h1 { font: 500 clamp(1.9rem, 4vw, 2.7rem)/1.1 Georgia, serif; letter-spacing:-.035em; }
+        main .header-button { padding:11px 18px; font-size:.93rem; font-weight:600; }
+        section { background:var(--bg-secondary); border:1px solid var(--border-color);
+                  border-radius:16px; margin:20px 0; padding:clamp(14px,3vw,26px); }
+        h2 { font-size:1.15rem; }
+        .line, .actions, #editor { display:flex; align-items:center; flex-wrap:wrap; gap:10px; }
+        .line { justify-content:space-between; padding:14px 0; border-bottom:1px solid var(--border-color); }
+        .line:last-child { padding-bottom:0; border:0; }
+        #editor { align-items:end; margin:16px 0; }
+        #editor label { flex:1 1 120px; min-width:0; font-size:.9rem; }
+        #editor label:first-of-type { flex-basis:190px; }
+        #editor select, #editor input { width:100%; height:44px; margin-top:5px; padding:6px;
+            border:1px solid var(--border-color); border-radius:8px; background:var(--input-bg); color:inherit; }
+        .when { font-variant-numeric:tabular-nums; min-width:145px; }
+        .line strong { flex:1 1 130px; }
+        main .hint { margin:6px 0; }
+    </style>
+</head>
+<body>
+{% include 'navigation.html' %}
+<main>
+    <h1>Schedule</h1>
+    {% if not scheduled %}
+    <section>
+        <h2>Playlists are still running</h2>
+        <p class="hint">Build your schedule below. Activating it stops playlist rotation and keeps your saved items.</p>
+        <div class="actions">
+            {% if entries %}
+            <form method="post" action="{{ url_for('playlist.schedule') }}">
+                <button class="header-button" name="action" value="activate">Activate schedule</button>
+            </form>
+            {% endif %}
+            <a class="quiet" href="{{ url_for('playlist.playlists') }}">Manage playlists</a>
+        </div>
+    </section>
+    {% endif %}
+    {% if not zone %}
+    <p role="alert">Schedule paused. <a href="{{ url_for('settings.settings_page') }}">Choose a valid time zone in Settings.</a></p>
+    {% elif upcoming %}
+    <p id="next" data-delay="{{ ((upcoming[0].timestamp() - frame_now.timestamp()) * 1000)|int }}"><strong>{{ 'Next' if scheduled else 'Preview' }}: {{ upcoming[1].name }}</strong>
+        · <time datetime="{{ upcoming[0].isoformat() }}">{{ upcoming[0].strftime('%a %H:%M') }}</time> · {{ zone }}</p>
+    {% else %}
+    <p class="hint">No times set. The frame uses {{ zone }}.</p>
+    {% endif %}
+    {% if error %}<p role="alert" class="danger">{{ error }}</p>{% endif %}
+    {% if items %}
+    <section>
+        {% for slot, key in entries.items() %}
+        <div class="line">
+            <span class="when">{{ 'Every hour at' if slot.startswith(':') else 'Daily at' }} {{ slot }}</span>
+            <strong>{{ key[1] }} <small class="hint">{{ key[0] }}</small></strong>
+            <form class="actions" method="post" action="{{ url_for('playlist.schedule') }}">
+                <input type="hidden" name="edit" value="{{ slot }}">
+                <a class="quiet" href="{{ url_for('playlist.schedule', edit=slot) }}#editor">Edit</a>
+                <button class="quiet danger" name="action" value="remove">Remove time</button>
+            </form>
+        </div>
+        {% endfor %}
+        {% set daily = request.form.get('repeat') == 'daily' if request.form else edit and not edit.startswith(':') %}
+        <form id="editor" method="post" action="{{ url_for('playlist.schedule') }}">
+            <input type="hidden" name="edit" value="{{ edit }}">
+            <label>Show
+                <select name="item" required>
+                {% for group, item in items %}
+                    {% set value = item.plugin_id ~ ':' ~ item.name %}
+                    <option value="{{ value }}" {% if request.values.get('item') == value or (edit and entries[edit] == [item.plugin_id, item.name] and not request.form) %}selected{% endif %}>{{ item.name }} · {{ item.plugin_id }}</option>
+                {% endfor %}
+                </select>
+            </label>
+            <label>Repeat
+                <select name="repeat">
+                    <option value="hourly">Hourly</option>
+                    <option value="daily" {% if daily %}selected{% endif %}>Daily</option>
+                </select>
+            </label>
+            <label id="hourly">At minute
+                <select name="minute">
+                    {% for n in range(60) %}
+                    {% set minute = '%02d'|format(n) %}
+                    <option value="{{ minute }}" {% if request.form.get('minute', edit[1:]) == minute %}selected{% endif %}>:{{ minute }}</option>
+                    {% endfor %}
+                </select>
+            </label>
+            <label id="daily">At time
+                <input type="time" required name="time" value="{{ request.form.get('time', edit if daily else '07:00') }}">
+            </label>
+            <button class="header-button" name="action" value="save">{{ 'Save changes' if edit else 'Add time' }}</button>
+            {% if edit %}<a class="quiet" href="{{ url_for('playlist.schedule') }}">Cancel</a>{% endif %}
+        </form>
+        <p class="hint">Each time fetches fresh content. If two entries coincide, the daily entry wins for that minute.</p>
+    </section>
+    {% endif %}
+    <section>
+        <div class="actions">
+            <h2>Saved items</h2>
+            <a class="quiet" href="{{ url_for('main.main_page') }}#plugins">Choose a plugin</a>
+        </div>
+        {% for group, item in items %}
+        <div class="line" data-playlist="{{ group.name }}" data-plugin="{{ item.plugin_id }}" data-item="{{ item.name }}">
+            <strong>{{ item.name }} <small class="hint">{{ item.plugin_id }}</small></strong>
+            <div class="actions">
+                <a class="quiet" href="{{ url_for('plugin.plugin_page', plugin_id=item.plugin_id, instance=item.name) }}">Edit item</a>
+                <button class="quiet" data-render data-action="show">Show now</button>
+                {% if scheduled and [item.plugin_id, item.name] not in entries.values() %}
+                <button class="quiet danger" data-action="delete">Delete item</button>
+                {% endif %}
+            </div>
+        </div>
+        {% else %}
+        <p class="hint">Choose a plugin and select <strong>Save and schedule</strong> to add your first item.</p>
+        {% endfor %}
+        <p role="status" id="feedback"></p>
+    </section>
+</main>
+<script>
+    const form = document.querySelector('#editor');
+    function showTime() {
+        for (const id of ['hourly', 'daily']) {
+            const label = document.getElementById(id);
+            label.hidden = form.elements.repeat.value !== id;
+            label.firstElementChild.disabled = label.hidden;
+        }
+    }
+    if (form) {
+        form.elements.repeat.onchange = showTime;
+        showTime();
+    }
+    async function updateNext() {
+        try {
+            const page = await fetch(location.pathname);
+            if (!page.ok) throw new Error();
+            const doc = new DOMParser().parseFromString(await page.text(), 'text/html');
+            const next = doc.querySelector('#next');
+            document.querySelector('#next').replaceWith(next || 'No times set.');
+            if (next) setTimeout(updateNext, Number(next.dataset.delay) + 1000);
+        } catch {
+            setTimeout(updateNext, 30000);
+        }
+    }
+    const next = document.querySelector('#next');
+    if (next) setTimeout(updateNext, Number(next.dataset.delay) + 1000);
+    const feedback = document.querySelector('#feedback');
+    document.querySelectorAll('[data-action]').forEach(button => button.onclick = async () => {
+        const {playlist, plugin, item} = button.closest('.line').dataset;
+        const remove = button.dataset.action === 'delete';
+        if (remove && !confirm(`Delete ${item} and its saved settings and image?`)) return;
+        button.disabled = true;
+        feedback.textContent = remove ? 'Deleting…' : 'Refreshing…';
+        try {
+            const response = await fetch(remove ? '/delete_plugin_instance' : '/display_plugin_instance', {
+                method: 'POST', headers: {'Content-Type':'application/json'},
+                body: JSON.stringify({playlist_name: playlist, plugin_id: plugin, plugin_instance: item})
+            });
+            if (remove) {
+                if (!response.ok) throw new Error((await response.json()).error || 'Couldn’t delete the item.');
+                location.reload();
+            } else {
+                await waitForRefresh(response);
+                feedback.textContent = 'Refresh complete.';
+            }
+        } catch (error) {
+            feedback.textContent = error.message;
+        } finally {
+            button.disabled = false;
+        }
+    });
+</script>
+</body>
+</html>

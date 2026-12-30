@@ -7,7 +7,7 @@ import os
 import logging
 import psutil
 import pytz
-from datetime import datetime, timezone
+from datetime import datetime
 from plugins.plugin_registry import get_plugin_instance
 from utils.image_utils import compute_image_hash, save_png
 from model import RefreshInfo, PlaylistManager
@@ -55,25 +55,55 @@ class RefreshTask:
     def _run(self):
         """Only this thread drives the panel. Never hold the condition during I/O."""
         deadline = None
+        checked_minute = None
         while True:
             with self.condition:
                 if not self.running:
                     return
                 interval = self.device_config.get_config("plugin_cycle_interval_seconds", default=3600)
-                try:
-                    if deadline is None:
-                        deadline = monotonic() + self._startup_delay(interval)
-                except (ValueError, TypeError, pytz.UnknownTimeZoneError):
-                    logger.exception("Invalid saved refresh time or timezone")
-                    deadline = monotonic()
+                manager = self.device_config.get_playlist_manager()
+                if self.manual_update_request:
+                    timeout = 0
+                elif manager.uses_schedule:
+                    # Recheck the wall clock after manual updates and previews, too.
+                    try:
+                        now = self._get_current_datetime().timestamp()
+                    except pytz.UnknownTimeZoneError:
+                        logger.exception("Invalid frame timezone; waiting for settings change")
+                        self._config_changed = False
+                        self.condition.wait_for(lambda: not self.running or self._config_changed or self.manual_update_request)
+                        continue
+                    timeout = 60 - now % 60 if checked_minute == int(now // 60) else 0
+                else:
+                    try:
+                        if deadline is None:
+                            deadline = monotonic() + self._startup_delay(interval)
+                    except (ValueError, TypeError, pytz.UnknownTimeZoneError):
+                        logger.exception("Invalid saved refresh time or timezone")
+                        deadline = monotonic()
+                    timeout = max(0, deadline - monotonic())
                 self.condition.wait_for(
                     lambda: not self.running or self.manual_update_request or self._config_changed,
-                    timeout=max(0, deadline - monotonic()),
+                    timeout=timeout,
                 )
                 if not self.running:
                     return
-                self.busy = True
                 request = self.manual_update_request
+                action = request[1] if request else None
+                scheduled_minute = None
+                if not request and manager.uses_schedule:
+                    self._config_changed = False
+                    now = self._get_current_datetime()
+                    minute = int(now.timestamp()) // 60
+                    if checked_minute == minute:
+                        continue
+                    checked_minute = minute
+                    match = manager.scheduled_item(now)
+                    if not match or self.device_config.get_config("last_schedule_minute", None) == minute:
+                        continue
+                    action = PlaylistRefresh(*match, force=True)
+                    scheduled_minute = minute
+                self.busy = True
                 preview = request and isinstance(request[1], Preview)
                 if not preview:
                     self._config_changed = False
@@ -84,7 +114,7 @@ class RefreshTask:
                 if preview:
                     self._render_preview(*request)
                 else:
-                    self._refresh(request[1] if request else None)
+                    self._refresh(action, scheduled_minute)
             except Exception:
                 failed = True
                 if not preview:
@@ -101,12 +131,12 @@ class RefreshTask:
                         deadline = monotonic() + interval
                     self.condition.notify_all()
 
-    def _refresh(self, action):
+    def _refresh(self, action, scheduled_minute=None):
         latest = self.device_config.get_refresh_info()
         now = self._get_current_datetime()
+        if (action is None or scheduled_minute is not None) and self.device_config.get_config("log_system_stats"):
+            self.log_system_stats()
         if action is None:
-            if self.device_config.get_config("log_system_stats"):
-                self.log_system_stats()
             playlist, item = self._determine_next_plugin(self.device_config.get_playlist_manager(), latest, now)
             if not item:
                 return
@@ -127,6 +157,8 @@ class RefreshTask:
         self.device_config.refresh_info = RefreshInfo(
             **action.get_refresh_info(), refresh_time=now.isoformat(), image_hash=image_hash
         )
+        if scheduled_minute is not None:
+            self.device_config.update_value("last_schedule_minute", scheduled_minute)
         self.device_config.write_config()
         self.last_attempt_failed = False
 

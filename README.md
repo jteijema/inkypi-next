@@ -16,19 +16,28 @@ See [Contributing](CONTRIBUTING.md) to report a bug or propose a change. Coding 
 
 The dashboard shows the last successful check and when the content was generated. Select **Refresh now** to fetch fresh content or **Edit** to change the saved item. You can keep using the dashboard while the screen updates.
 
-In the plugin editor, **Preview in browser** uses your unsaved settings without changing the display or playlist. The Pi renders the image, so plugins can still call external services and incur API charges. **Show once on display** sends the result to the physical frame.
+In the plugin editor, **Preview in browser** uses your unsaved settings without changing the display or schedule. The Pi renders the image, so plugins can still call external services and incur API charges. **Show once on display** sends the result to the physical frame.
 
 The status box and tab title track rendering and display updates. If you navigate away in the same tab, choose **View preview** to reopen the latest preview for up to 10 minutes.
+
+## Schedule the display
+
+Open **Schedule** to see what’s next in the frame’s time zone. Each entry fetches fresh content and leaves it on screen until the next update. Identical images skip the physical redraw.
+
+- **Hourly at :30** runs at 07:30, 08:30, 09:30 and so on.
+- **Daily at 07:30** takes that one slot each morning. The hourly item returns at 08:30.
+- **Show now** refreshes a saved item immediately and keeps the scheduled times in place.
+
+You can give one saved item several times. **Remove time** keeps the item and its settings. Removing the last time leaves the current image on screen. After a restart the frame checks the current minute and skips earlier missed times.
+
+**Upgrading from playlists?** Existing playlists continue running. Open **Schedule**, add times for your saved items, then choose **Activate schedule**. This stops playlist rotation and keeps your saved settings and images. Until you activate, **Manage playlists** opens the original controls.
 
 ## Keep a calendar on screen
 
 1. Choose **Calendar**, add your iCal subscription links and select a layout.
-2. Choose **Add to playlist**. Save the calendar as the only item in an all-day playlist (00:00–24:00).
-3. To check for changes every 15 minutes, set both the item's refresh interval and **Settings → Advance playlist every** to 15 minutes. Use **Playlists → Show now** for the first update.
-
-The display cycle determines when the frame chooses an item. The item's schedule determines whether to fetch new content or reuse its cached image. A scheduled time of 05:00 means the first eligible turn at or after 05:00. If several playlists overlap, the shortest nonempty window wins. Equal windows favor the first playlist.
-
-After a restart, the frame resumes the remaining cycle or checks immediately if overdue. Identical images skip the physical redraw.
+2. Choose **Save and schedule**, give the calendar a name and save it.
+3. Select **Hourly**, choose **:00** and click **Add time**. For updates every 15 minutes, add **:15**, **:30** and **:45** for the same calendar.
+4. Choose **Show now** to see the calendar right away.
 
 **For API clients:** `POST /update_now` and `POST /display_plugin_instance` return `202 Accepted` with a `status_url`. Follow that URL with `GET` for `running`, `complete` or `failed`. A second request while the panel is busy returns `409 Conflict`. Results expire after 16 newer manual updates or a service restart.
 

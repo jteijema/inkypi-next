@@ -33,6 +33,7 @@
         // Function to populate the fields
         function populateIntervalFields() {
             const intervalInput = document.getElementById('interval');
+            if (!intervalInput) return;
             const unitSelect = document.getElementById('unit');
 
             // Check if pluginCycleIntervalSeconds is valid
@@ -158,6 +159,7 @@
                     </div>
                 </div>
                 <div class="form-group">
+                    {% if not scheduled %}
                     <div class="form-group">
                         <label for="interval">Advance playlist every</label>
                         <input type="number" id="interval" name="interval" class="form-input" required min="1">
@@ -167,13 +169,14 @@
                         </select>
                     </div>
 
+                    {% endif %}
                     <div class="form-group nowrap">
                         <label class="form-label" for="logSystemStats">Log system stats</label>
                         <input type="checkbox" id="logSystemStats" name="logSystemStats" {% if device_settings.log_system_stats %}checked{% endif %}>
                     </div>
                 </div>
 
-                <p class="hint">Each cycle shows the next item. With one item, the frame checks that same item each cycle.</p>
+                {% if not scheduled %}<p class="hint">Each cycle shows the next item. With one item, the frame checks that same item each cycle.</p>{% endif %}
                 <div class="collapsible">
                     <button type="button" class="collapsible-header" onclick="toggleCollapsible(this)">
                         Image Settings <span class="collapsible-icon">▼</span>

@@ -29,7 +29,8 @@ settings_bp = Blueprint("settings", __name__)
 def settings_page():
     device_config = current_app.config['DEVICE_CONFIG']
     timezones = sorted(pytz.all_timezones_set)
-    return render_template('settings.html', device_settings=device_config.get_config(), timezones = timezones)
+    return render_template('settings.html', device_settings=device_config.get_config(), timezones=timezones,
+                           scheduled=device_config.get_playlist_manager().uses_schedule)
 
 @settings_bp.route('/save_settings', methods=['POST'])
 def save_settings():
@@ -39,19 +40,12 @@ def save_settings():
         form_data = request.form.to_dict()
 
         unit, interval, time_format = form_data.get('unit'), form_data.get("interval"), form_data.get("timeFormat")
-        if not unit or unit not in ["minute", "hour"]:
-            return jsonify({"error": "Plugin cycle interval unit is required"}), 400
-        if not interval or not interval.isnumeric():
-            return jsonify({"error": "Refresh interval is required"}), 400
+        scheduled = device_config.get_playlist_manager().uses_schedule
         if form_data.get("timezoneName") not in pytz.all_timezones_set:
             return jsonify({"error": "Choose a time zone from the list."}), 400
         if not time_format or time_format not in ["12h", "24h"]:
             return jsonify({"error": "Time format is required"}), 400
         previous_interval_seconds = device_config.get_config("plugin_cycle_interval_seconds")
-        plugin_cycle_interval_seconds = calculate_seconds(int(interval), unit)
-        if plugin_cycle_interval_seconds > 86400 or plugin_cycle_interval_seconds <= 0:
-            return jsonify({"error": "Choose a cycle between 1 minute and 24 hours."}), 400
-
         settings = {
             "name": form_data.get("deviceName"),
             "orientation": form_data.get("orientation"),
@@ -59,7 +53,6 @@ def save_settings():
             "log_system_stats": form_data.get("logSystemStats"),
             "timezone": form_data.get("timezoneName"),
             "time_format": form_data.get("timeFormat"),
-            "plugin_cycle_interval_seconds": plugin_cycle_interval_seconds,
             "image_settings": {
                 "saturation": float(form_data.get("saturation", "1.0")),
                 "brightness": float(form_data.get("brightness", "1.0")),
@@ -69,10 +62,19 @@ def save_settings():
         }
         if "inky_saturation" in form_data:
             settings["image_settings"]["inky_saturation"] = float(form_data.get("inky_saturation", "0.5"))
+        zone_changed = settings["timezone"] != device_config.get_config("timezone")
+        if not scheduled:
+            if unit not in ["minute", "hour"]:
+                return jsonify({"error": "Plugin cycle interval unit is required"}), 400
+            if not interval or not interval.isnumeric():
+                return jsonify({"error": "Refresh interval is required"}), 400
+            seconds = calculate_seconds(int(interval), unit)
+            if not 0 < seconds <= 86400:
+                return jsonify({"error": "Choose a cycle between 1 minute and 24 hours."}), 400
+            settings["plugin_cycle_interval_seconds"] = seconds
         device_config.update_config(settings)
 
-        if plugin_cycle_interval_seconds != previous_interval_seconds:
-            # wake the background thread up to signal interval config change
+        if zone_changed or (not scheduled and seconds != previous_interval_seconds):
             refresh_task = current_app.config['REFRESH_TASK']
             refresh_task.signal_config_change()
     except RuntimeError as e:

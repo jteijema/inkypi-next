@@ -9,7 +9,7 @@
         InkyPi Next <small>v{{ frame_version }}</small>
     </a>
     <nav aria-label="Main">
-        {% for endpoint, label in [('main.main_page','Display'), ('playlist.playlists','Playlists'), ('settings.settings_page','Settings'), ('apikeys.apikeys_page','API keys')] %}
+        {% for endpoint, label in [('main.main_page','Display'), ('playlist.schedule','Schedule'), ('settings.settings_page','Settings'), ('apikeys.apikeys_page','API keys')] %}
         <a href="{{ url_for(endpoint) }}" {% if request.endpoint == endpoint %}aria-current="page"{% endif %}>{{ label }}</a>
         {% endfor %}
     </nav>

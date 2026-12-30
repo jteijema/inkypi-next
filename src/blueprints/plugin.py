@@ -57,6 +57,7 @@ def plugin_page(plugin_id):
                 template_params["refresh_settings"] = plugin_instance.refresh
 
             template_params["playlists"] = playlist_manager.get_playlist_names()
+            template_params["scheduled"] = playlist_manager.uses_schedule
         except Exception as e:
             logger.exception("EXCEPTION CAUGHT: " + str(e))
             return jsonify({"error": f"An error occurred: {str(e)}"}), 500
@@ -139,6 +140,8 @@ def delete_plugin_instance():
         if not plugin_instance_obj:
             return jsonify({"success": False, "message": "Plugin instance not found"}), 400
 
+        if [plugin_id, plugin_instance] in playlist_manager.schedule.values():
+            return jsonify(error="Remove this item’s scheduled times first."), 400
         # Delete associated images before removing from playlist
         _delete_plugin_instance_images(device_config, plugin_instance_obj)
 

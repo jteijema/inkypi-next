@@ -23,7 +23,7 @@
 
         // Initialize refresh settings managers
         let editRefreshManager = null;
-        {% if plugin_instance %}
+        {% if plugin_instance and not scheduled %}
         editRefreshManager = createRefreshSettingsManager('refreshSettingsModal', 'edit');
         {% endif %}
 
@@ -50,6 +50,7 @@
         }
 
         async function handleAction(action) {
+            if (action === 'add_to_playlist' && !document.getElementById('scheduleForm').reportValidity()) return;
             const form = document.getElementById('settingsForm');
             if (document.getElementById('calendarList') && !form.reportValidity()) return;
             const loadingIndicator = document.getElementById('loadingIndicator');
@@ -101,6 +102,13 @@
                     trackPreview(result.status_url);
                     return;
                 }
+                {% if scheduled %}
+                if (action === 'add_to_playlist') {
+                    location.href = {{ url_for('playlist.schedule')|tojson }} + '?item=' +
+                        encodeURIComponent({{ plugin.id|tojson }} + ':' + document.getElementById('instance').value);
+                    return;
+                }
+                {% endif %}
                 showResponseModal('success', action === 'update_instance' ? 'Saved. The frame will use these settings on the next content refresh.' : result.message);
                 closeModal('scheduleModal');
 
@@ -295,7 +303,7 @@
                     <h1 class="app-title">{{ plugin_instance or plugin.display_name }}</h1>
                     {% if api_key and api_key.required %}<span class="api-key-label" title="{{api_key.service}} (Set {{api_key.expected_key}} in .env)">Requires API Key</span>{% endif %}
                 </div>
-                {% if plugin_instance %}
+                {% if plugin_instance and not scheduled %}
                     <button class="header-button" onclick="openModal('refreshSettingsModal')">Refresh schedule</button>
                 {% endif %}
             </div>
@@ -404,7 +412,7 @@
                     <button type="button" onclick="openModal('scheduleModal')" class="quiet">Save a copy</button>
                     <button type="button" onclick="handleAction('update_instance')" class="action-button">Save changes</button>
                 {% else %}
-                    <button type="button" onclick="openModal('scheduleModal')" class="action-button right">Add to playlist</button>
+                    <button type="button" onclick="openModal('scheduleModal')" class="action-button right">{{ 'Save and schedule' if scheduled else 'Add to playlist' }}</button>
                 {% endif %}
             </div>
             <p class="hint">Preview uses your current settings without saving or updating the display.{% if plugin.id in ['ai_text', 'ai_image'] %} Each preview can incur API charges.{% endif %}</p>
@@ -415,7 +423,7 @@
     {% include 'response_modal.html' %}
 
     <!-- Refresh Settings Modal (for editing existing instances) -->
-    {% if plugin_instance %}
+    {% if plugin_instance and not scheduled %}
     <div id="refreshSettingsModal" class="modal">
         <div class="modal-content">
             <span class="close-button" onclick="closeModal('refreshSettingsModal')">×</span>
@@ -436,9 +444,12 @@
     <div id="scheduleModal" class="modal">
         <div class="modal-content">
             <span class="close-button" onclick="closeModal('scheduleModal')">×</span>
-            <h2>Add to Playlist</h2>
+            <h2>{{ 'Save item' if scheduled else 'Add to playlist' }}</h2>
             <div class="separator"></div>
             <form id="scheduleForm" class="settings-form">
+                {% if scheduled %}
+                <input type="hidden" name="refreshType" value="save">
+                {% else %}
                 <div class="form-group">
                     <label for="playlist" class="form-label">Playlist:</label>
                     <select id="playlist" name="playlist" class="form-input">
@@ -447,13 +458,16 @@
                         {% endfor %}
                     </select>
                 </div>
+                {% endif %}
                 <div class="form-group">
-                    <label for="instance" class="form-label">Name in playlist</label>
+                    <label for="instance" class="form-label">Item name</label>
                     <input type="text" id="instance" name="instance_name" placeholder="e.g. Morning" required class="form-input">
                 </div>
 
+                {% if not scheduled %}
                 {% set prefix = "add" %}
                 {% include 'refresh_settings_form.html' %}
+                {% endif %}
 
             </form>
             <div class="buttons-container">

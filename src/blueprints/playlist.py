@@ -1,4 +1,5 @@
-from flask import Blueprint, request, jsonify, current_app, render_template
+from flask import Blueprint, request, jsonify, current_app, render_template, redirect, url_for
+import re
 from utils.time_utils import calculate_seconds
 import json
 from datetime import datetime, timedelta
@@ -10,6 +11,65 @@ from utils.app_utils import resolve_path, handle_request_files, parse_form
 
 logger = logging.getLogger(__name__)
 playlist_bp = Blueprint("playlist", __name__)
+
+
+def schedule_context(device):
+    manager = device.get_playlist_manager()
+    zone = device.get_config("timezone", default="UTC")
+    if zone not in pytz.all_timezones_set:
+        return dict(zone=None, scheduled=manager.uses_schedule, upcoming=None)
+    now = datetime.now(pytz.timezone(zone))
+    return dict(zone=zone, scheduled=manager.uses_schedule, upcoming=manager.next_entry(now), frame_now=now)
+
+
+@playlist_bp.route("/schedule", methods=["GET", "POST"])
+def schedule():
+    device = current_app.config["DEVICE_CONFIG"]
+    manager = device.get_playlist_manager()
+    items = [(group, item) for group in manager.playlists for item in group.plugins]
+    entries = manager.schedule.copy()
+    original = (request.form if request.method == "POST" else request.args).get("edit", "")
+    error = None
+    if request.method == "POST":
+        form = request.form
+        action = form.get("action")
+        enable = manager.uses_schedule
+        if action == "activate":
+            if not entries:
+                error = "Add a time before activating the schedule."
+            else:
+                enable = True
+        elif action == "remove":
+            entries.pop(original, None)
+        elif action == "save":
+            if form.get("repeat") == "hourly":
+                slot = ":" + form.get("minute", "")
+                valid = re.fullmatch(r":[0-5][0-9]", slot)
+            else:
+                slot = form.get("time", "")
+                valid = re.fullmatch(r"(?:[01][0-9]|2[0-3]):[0-5][0-9]", slot)
+            key = next(([p.plugin_id, p.name] for _, p in items
+                        if f"{p.plugin_id}:{p.name}" == form.get("item")), None)
+            if form.get("repeat") not in ("hourly", "daily") or not valid or not key:
+                error = "Choose a saved item and a valid time."
+            elif slot in entries and original != slot:
+                error = "That time already has an entry. Edit it or choose another time."
+            else:
+                entries.pop(original, None)
+                entries[slot] = key
+        else:
+            error = "Unknown schedule action."
+        if not error:
+            manager.schedule = dict(sorted(entries.items()))
+            manager.schedule_enabled = enable
+            device.write_config()
+            if enable:
+                current_app.config["REFRESH_TASK"].signal_config_change()
+            return redirect(url_for("playlist.schedule"), code=303)
+    return render_template("schedule.html", items=items, entries=manager.schedule,
+                           edit=original if original in manager.schedule else "",
+                           error=error, **schedule_context(device)), 400 if error else 200
+
 
 @playlist_bp.route('/add_plugin', methods=['POST'])
 def add_plugin():
@@ -24,6 +84,13 @@ def add_plugin():
 
         playlist = refresh_settings.get('playlist')
         instance_name = refresh_settings.get('instance_name')
+        save_item = refresh_settings.get("refreshType") == "save"
+        if save_item:
+            if not playlist_manager.uses_schedule:
+                return jsonify(error="Activate the schedule first."), 400
+            if not playlist_manager.playlists:
+                playlist_manager.add_default_playlist()
+            playlist = playlist_manager.playlists[0].name
         if not playlist:
             return jsonify({"error": "Playlist name is required"}), 400
         if not instance_name or not instance_name.strip():
@@ -31,14 +98,16 @@ def add_plugin():
         if not all(char.isalpha() or char.isspace() or char.isnumeric() for char in instance_name):
             return jsonify({"error": "Instance name can only contain alphanumeric characters and spaces"}), 400
         refresh_type = refresh_settings.get('refreshType')
-        if not refresh_type or refresh_type not in ["interval", "scheduled"]:
+        if refresh_type not in ["interval", "scheduled", "save"]:
             return jsonify({"error": "Refresh type is required"}), 400
 
         existing = playlist_manager.find_plugin(plugin_id, instance_name)
         if existing:
             return jsonify({"error": f"Plugin instance '{instance_name}' already exists"}), 400
 
-        if refresh_type == "interval":
+        if save_item:
+            refresh_config = {}
+        elif refresh_type == "interval":
             unit, interval = refresh_settings.get('unit'), refresh_settings.get("interval")
             if not unit or unit not in ["minute", "hour", "day"]:
                 return jsonify({"error": "Refresh interval unit is required"}), 400
@@ -63,6 +132,8 @@ def add_plugin():
         if not result:
             return jsonify({"error": "Failed to add to playlist"}), 500
 
+        if save_item:
+            playlist_manager.schedule_enabled = True
         device_config.write_config()
     except Exception as e:
         return jsonify({"error": f"An error occurred: {str(e)}"}), 500
@@ -72,6 +143,8 @@ def add_plugin():
 def playlists():
     device_config = current_app.config['DEVICE_CONFIG']
     playlist_manager = device_config.get_playlist_manager()
+    if playlist_manager.schedule_enabled:
+        return redirect(url_for("playlist.schedule"))
     refresh_info = device_config.get_refresh_info()
     plugins_list = device_config.get_plugins()
 
@@ -165,6 +238,8 @@ def delete_playlist(playlist_name):
     if not playlist:
         return jsonify({"error": f"Playlist '{playlist_name}' does not exist"}), 400
 
+    if any([p.plugin_id, p.name] in playlist_manager.schedule.values() for p in playlist.plugins):
+        return jsonify(error="Remove the scheduled times for these items first."), 400
     # Delete all images associated with plugin instances in this playlist
     from blueprints.plugin import _delete_plugin_instance_images
     for plugin_instance in playlist.plugins:

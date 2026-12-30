@@ -1,5 +1,6 @@
 from flask import Blueprint, request, jsonify, current_app, render_template, send_file
 import os
+from blueprints.playlist import schedule_context
 
 main_bp = Blueprint("main", __name__)
 
@@ -19,6 +20,7 @@ def _display_context(device):
                      if p.plugin_id == "calendar"), None)
     image = device.current_image_file
     return dict(config=device.get_config(), last=last, item=item, calendar=calendar,
+                **schedule_context(device),
                 failed=current_app.config["REFRESH_TASK"].last_attempt_failed,
                  busy=current_app.config["REFRESH_TASK"].busy,
                  previewing=current_app.config["REFRESH_TASK"].phase == "preview",
