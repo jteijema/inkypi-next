@@ -27,6 +27,7 @@ Open **Schedule** to choose a **Default display** and how often it refreshes. Th
 **Weekly exceptions** temporarily replace the default. Choose **Add exception**, a saved item, the days it starts, its hours and a refresh interval in minutes. Times use the frame’s time zone in **Settings**.
 
 - For weekday weather from 07:00 to 08:00, select Monday through Friday. The frame fetches the weather at 07:00 and returns to a fresh default at 08:00.
+- Select **Thu**, **Fri** and **All day** to show one item from Thursday at midnight until Saturday at midnight. It refreshes at your chosen interval throughout both days.
 - Friday 23:00–06:00 ends on Saturday morning. Another exception can start at 06:00. If two exceptions overlap, the editor identifies the conflict.
 - **Show now** refreshes a saved item immediately. The next automatic update stays on schedule. After a restart the frame checks what should be on screen now and refreshes if overdue.
 

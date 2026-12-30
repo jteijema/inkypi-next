@@ -17,10 +17,13 @@ def minutes(clock):
 
 def windows(rule):
     """Split Sunday nights at the week boundary. End points are exclusive."""
-    start, end = minutes(rule["start"]), minutes(rule["end"])
-    duration = (end - start) % DAY
-    if not duration:
-        raise ValueError("Choose different start and end times.")
+    if rule.get("all_day"):
+        start, duration = 0, DAY
+    else:
+        start, end = minutes(rule["start"]), minutes(rule["end"])
+        duration = (end - start) % DAY
+        if not duration:
+            raise ValueError("Choose different times or select All day.")
     for day in rule["days"]:
         left = day * DAY + start
         right = left + duration
@@ -39,9 +42,10 @@ def check_exception(candidate, exceptions):
         for start, end in windows(other):
             if any(left < end and start < right for left, right in spans):
                 days = ", ".join(DAYS[d] for d in other["days"])
+                hours = "all day" if other.get("all_day") else f"{other['start']}–{other['end']}"
                 raise ValueError(
-                    f"Overlaps {other['item'][1]} ({days}, {other['start']}–{other['end']}). "
-                    "Choose another time or change that exception."
+                    f"Overlaps {other['item'][1]} ({days}, {hours}). "
+                    "Choose different days or hours, or change that exception."
                 )
 
 

@@ -61,14 +61,17 @@ def weekly_change(manager, form):
     if any(not re.fullmatch("[0-6]", day) for day in days):
         raise ValueError("Choose valid days of the week.")
     rule.update(id=uuid4().hex if entry_id == "new" else entry_id,
-                days=sorted({int(day) for day in days}),
-                start=form.get("start", ""), end=form.get("end", ""))
+                days=sorted({int(day) for day in days}))
+    if form.get("all_day") == "on":
+        rule["all_day"] = True
+    else:
+        rule.update(start=form.get("start", ""), end=form.get("end", ""))
     check_exception(rule, exceptions)
     if entry_id == "new":
         exceptions.append(rule)
     else:
         exceptions[index] = rule
-    exceptions.sort(key=lambda r: (r["days"][0], r["start"]))
+    exceptions.sort(key=lambda r: (r["days"][0], r.get("start", "00:00")))
     return dict(current, exceptions=exceptions)
 
 

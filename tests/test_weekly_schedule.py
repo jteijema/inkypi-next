@@ -93,6 +93,43 @@ def exception(client, **changes):
                                           "days": ["4", "6"], **changes})
 
 
+def test_full_thursday_and_friday_include_the_last_minute_and_return_saturday(client, tmp_path):
+    assert set_default(client).status_code == 303
+    assert exception(client, all_day="on", days=["3", "4"], start=None, end=None).status_code == 303
+    schedule = Config(dev_dir=tmp_path).playlist_manager.weekly_schedule
+    rule, = schedule["exceptions"]
+    assert rule["all_day"] and "start" not in rule and "end" not in rule
+    thursday = MONDAY + timedelta(days=3)
+    friday = thursday + timedelta(days=1)
+    saturday = friday + timedelta(days=1)
+    minute = timedelta(minutes=1)
+    assert active_rule(schedule, thursday - minute) == DEFAULT
+    assert active_rule(schedule, thursday) == rule
+    assert next_update(schedule, friday - minute, checkpoint(friday - minute, rule)) == (
+        friday + timedelta(minutes=4), rule)
+    assert active_rule(schedule, saturday - minute) == rule
+    assert next_update(schedule, saturday - minute, checkpoint(saturday - minute, rule)) == (saturday, DEFAULT)
+    page = client.get("/schedule").text
+    assert "All day" in page and "Thu, Fri" in page
+    assert 'name="all_day" checked' in client.get(f"/schedule?exception={rule['id']}").text
+    assert exception(client, exception=rule["id"], days=["3"], start="08:00", end="09:00").status_code == 303
+    edited = Config(dev_dir=tmp_path).playlist_manager.weekly_schedule
+    assert active_rule(edited, thursday) == DEFAULT
+    assert active_rule(edited, thursday + timedelta(hours=8))["id"] == rule["id"]
+
+
+def test_all_day_blocks_overlaps_in_both_directions_but_allows_midnight_edges(client):
+    assert set_default(client).status_code == 303
+    assert exception(client, all_day="on", days=["0"]).status_code == 303
+    conflict = exception(client, days=["6"], item="clock:Morning")
+    assert conflict.status_code == 400 and "Overlaps Night (Mon, all day)" in conflict.text
+    assert exception(client, days=["6"], end="00:00").status_code == 303
+    assert exception(client, days=["1"], start="00:00", end="01:00").status_code == 303
+    conflict = exception(client, days=["1"], all_day="on")
+    assert conflict.status_code == 400 and 'name="all_day" checked' in conflict.text
+    assert exception(client, days=[], all_day="on").status_code == 400
+
+
 @pytest.mark.parametrize("timed", [True, False])
 def test_switch_only_on_save_preserves_calendar_and_other_items(client, tmp_path, timed):
     device = client.application.config["DEVICE_CONFIG"]

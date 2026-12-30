@@ -74,7 +74,7 @@
         <h3>{{ 'Edit exception' if editing else 'New exception' }}</h3>
         {{ fields(editing, 'exception') }}
         <fieldset>
-            <legend>Starts on</legend>
+            <legend>Days</legend>
             <div class="day-picker">
                 {% for day in days %}
                 <label>
@@ -86,27 +86,38 @@
                 {% endfor %}
             </div>
         </fieldset>
-        <div class="rule-fields">
-            <label>From
-                <input type="time" required name="start" value="{{ request.form.get('start') if submitted else (editing.start if editing else '07:00') }}">
-            </label>
-            <label>Until
-                <input type="time" required name="end" value="{{ request.form.get('end') if submitted else (editing.end if editing else '08:00') }}">
-            </label>
-        </div>
-        <p class="hint">An earlier end time means the following day. One exception can start as soon as another ends.</p>
+        {% set all_day = request.form.get('all_day') == 'on' if submitted else editing and editing.all_day %}
+        <label class="all-day">
+            <input type="checkbox" name="all_day" {% if all_day %}checked{% endif %}>
+            All day
+        </label>
+        <fieldset id="exception-hours">
+            <div class="rule-fields">
+                <label>From
+                    <input type="time" required name="start" value="{{ request.form.get('start', '07:00') if submitted else (editing.start if editing and not all_day else '07:00') }}">
+                </label>
+                <label>Until
+                    <input type="time" required name="end" value="{{ request.form.get('end', '08:00') if submitted else (editing.end if editing and not all_day else '08:00') }}">
+                </label>
+            </div>
+            <p class="hint">If the end time is earlier, the exception runs into the next day.</p>
+        </fieldset>
         <div class="actions">
             <button class="header-button" name="action" value="exception">Save exception</button>
             <a class="quiet" href="{{ url_for('playlist.schedule') }}">Cancel</a>
         </div>
     </form>
     {% elif not weekly.exceptions %}
-    <p class="hint">Your default stays on all week. Add an exception to show something else for part of the day.</p>
+    <p class="hint">Your default stays on all week. Add an exception for specific hours or whole days.</p>
     {% endif %}
     {% for rule in weekly.exceptions %}
     <div class="line exception-row">
         <div class="window">
+            {% if rule.all_day %}
+            <strong>All day</strong>
+            {% else %}
             <strong>{{ rule.start }}–{{ rule.end }}</strong>{% if rule.end < rule.start %} <small>next day</small>{% endif %}
+            {% endif %}
             <p class="hint">{% if rule.days|length == 7 %}Every day{% elif rule.days == [0,1,2,3,4] %}Mon–Fri{% elif rule.days == [5,6] %}Sat–Sun{% else %}{% for index in rule.days %}{{ days[index] }}{{ ', ' if not loop.last }}{% endfor %}{% endif %}</p>
         </div>
         {{ item_name(rule) }}

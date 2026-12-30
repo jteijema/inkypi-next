@@ -87,6 +87,8 @@ main [role="alert"] {
 .rule-form .interval input[type="number"] { max-width: 8rem; }
 .rule-form fieldset { min-width: 0; border: 0; }
 .rule-form legend { font-weight: 550; font-size: .92rem; margin-bottom: 6px; }
+.all-day { display: flex; align-items: center; gap: 9px; min-height: 44px; cursor: pointer; }
+.all-day input { width: 20px; height: 20px; }
 .day-picker {
     display: grid;
     grid-template-columns: repeat(7, 1fr);

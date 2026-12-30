@@ -107,6 +107,15 @@
     {% endif %}
 </main>
 <script>
+    const allDay = document.querySelector('#exception [name=all_day]');
+    if (allDay) {
+        const hours = document.querySelector('#exception-hours');
+        function toggleHours() {
+            hours.hidden = hours.disabled = allDay.checked;
+        }
+        allDay.addEventListener('change', toggleHours);
+        toggleHours();
+    }
     const form = document.querySelector('#editor');
     function showTime() {
         for (const id of ['hourly', 'daily']) {
