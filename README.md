@@ -24,7 +24,9 @@ The status box and tab title track rendering and display updates. If you navigat
 
 Open **Schedule** to choose a **Default display** and how often it refreshes. The frame fetches fresh content when you set the default, then checks again at the interval you chose. Identical images skip the physical redraw.
 
-**Weekly exceptions** temporarily replace the default. Choose **Add exception**, a saved item, the days it starts, its hours and a refresh interval in minutes. Times use the frame’s time zone in **Settings**.
+**Weekly exceptions** temporarily replace the default. Choose **Add exception**, select a saved item and set its refresh interval in minutes. Select the days, then choose **All day** or enter **From** and **Until** times. Select **Save exception**. Times use the frame’s time zone in **Settings**.
+
+![Example schedule: Agenda refreshes every 15 minutes by default. Artwork replaces it all day Thursday and Friday.](docs/images/weekly-schedule.png)
 
 - For weekday weather from 07:00 to 08:00, select Monday through Friday. The frame fetches the weather at 07:00 and returns to a fresh default at 08:00.
 - Select **Thu**, **Fri** and **All day** to show one item from Thursday at midnight until Saturday at midnight. It refreshes at your chosen interval throughout both days.

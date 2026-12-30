@@ -52,6 +52,19 @@ The mock frame uses `.inkypi-dev/.env` for API key settings, `plugins/` under
 Uploaded files still go to `src/static/images/saved/` by default. Use synthetic
 data: plugins run as your user and can access files and the network.
 
+## Test the schedule
+
+Save two clock items with different faces using **Save and schedule**. Set one as
+the default. Under **Weekly exceptions**, use the other for a short window that
+starts in the next few minutes. Verify that the frame switches at the start and
+returns to the default at the end, even if the refresh interval is longer than
+the window.
+
+`src/weekly_schedule.py` determines the active item and next update in the
+frame’s time zone. `tests/test_weekly_schedule.py` covers full days, overnight
+windows, overlaps, clock changes and restarts. `tests/test_schedule.py` covers
+the earlier hourly and daily schedules that remain active until a default is set.
+
 ## Trace a refresh
 
 `src/inkypi.py` builds the Flask app with `create_app()`. In pytest, use

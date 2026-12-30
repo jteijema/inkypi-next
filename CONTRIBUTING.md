@@ -8,8 +8,10 @@ base for a pull request. Check that the base is **jteijema/inkypi-next:main**.
 
 Check [troubleshooting](docs/troubleshooting.md) first. Include the dashboard
 version and the shortest steps that reproduce the problem. For a refresh bug,
-include the timezone, playlist window, refresh interval and whether you used
-**Show now** or waited for a scheduled update.
+include the frame’s time zone, default display, refresh interval and whether
+you used **Show now** or waited for an automatic update. For an exception,
+include the selected days, **All day** or the start and end times, and its
+refresh interval. If you still use playlists or timed entries, describe those instead.
 
 Use made-up event names and times. Calendar subscription URLs can grant access
 to the whole calendar. Remove them, API keys and personal details before sharing

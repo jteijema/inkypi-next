@@ -52,7 +52,7 @@ If your plugin requires user configuration through the web UI, you’ll need to 
     - The `name` attribute of each input element will be passed as keys in the `settings` argument of the `generate_image` function
 - Any template variables added in `generate_settings_template` function will be accessible in the settings template. This is useful for dynamic content, such as populating options in a dropdown menu.
 - Ensure the settings template visually matches the style of the existing web UI and other plugin templates for consistency.
-- When a plugin is added to a playlist, editing the plugin instance should prepopulate the form with the current settings, and saving changes should update the settings accordingly. 
+- When the user chooses **Schedule → Saved items → Edit item**, fill the form with the saved settings. **Save changes** should update that item wherever it appears in the schedule.
 
 ### 4. Add an Icon for Your Plugin
 
@@ -81,8 +81,8 @@ If your plugin requires user configuration through the web UI, you’ll need to 
     - Appears in the dashboard with its icon.
     - Generates images for different display sizes and orientations.
     - Settings template is rendered correctly.
-    - Generates and displays images with immediate updates and in a playlist.
-    - Setting template is prepopulated and saved correctly when editing an existing playlist
+    - Generates images with **Show now**, as the default display and during a weekly exception.
+    - Loads the saved values when you choose **Edit item** and keeps changes after you reopen the form.
 
 ## Example Directory Structure
 
@@ -100,7 +100,7 @@ plugins/{plugin_id}/
 
 ## Prepopulating forms for Plugin Instances
 
-When a plugin is added to a playlist, a "Plugin Instance" is created, and its settings are stored in the `src/config/device.json` file. These settings can be updated from the playlist page, so the form in settings.html should be prepopulated with the existing settings.
+**Save and schedule** creates a named `PluginInstance`. The default display and weekly exceptions reference that saved item. The frame stores plugin settings in `src/config/device.json` (`.inkypi-dev/device.json` in development). Use the saved settings to populate `settings.html` when editing the item. The frame manages refresh intervals and exception hours separately.
 
 - The `loadPluginSettings` variable should be checked to ensure the settings page is in "edit" mode.
 - Plugin settings are accessible via the `pluginSettings` object.

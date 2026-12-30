@@ -55,6 +55,15 @@ sudo /usr/local/bin/inkypi run -d
 
 Some plugins require API Keys to be configured in order to run. These need to be configured in a .env file at the root of the project. See [API Keys](api_keys.md) for details.
 
+## The wrong item is on screen
+
+1. Open **Schedule** and check **Next** and the frame’s time zone. You can change the time zone in **Settings**.
+2. Check the [default display and weekly exceptions](../README.md#schedule-the-display). An overnight exception starts on the selected day. Friday 23:00–06:00 therefore covers early Saturday. **All day** covers the selected calendar day up to the next midnight.
+3. If an exception won’t save, check the conflict named in the message. Two exceptions can share a boundary, but their hours can’t overlap.
+4. If you used **Show now**, the selected item stays on screen until the next automatic update. Check **Last check** on the Display page. The panel skips a redraw when the image is unchanged.
+
+If you see **Set default**, existing playlists or timed entries may still be running. Setting a default replaces timed entries and stops playlist rotation. It keeps your saved items.
+
 ## Clock/Sunset/Sunrise Time is wrong
 
 If the displayed time is incorrect, your timezone setting may not be configured. You can update this in the Settings page of the Web UI.

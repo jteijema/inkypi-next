@@ -18,12 +18,12 @@ The agent handles issues. @jteijema evaluates pull requests. Keep the upstream c
 | Area | Start with | Focused tests in `tests/` |
 | --- | --- | --- |
 | Routes and dashboard | `src/inkypi.py`, `src/blueprints/`, `src/templates/`, `src/static/` | `test_dashboard.py` |
-| Scheduling and display | `src/model.py`, `src/refresh_task.py`, `src/display/` | `test_model.py`, `test_refresh.py` |
+| Scheduling and display | `src/weekly_schedule.py`, `src/model.py`, `src/refresh_task.py`, `src/display/` | `test_weekly_schedule.py`, `test_schedule.py`, `test_model.py`, `test_refresh.py` |
 | Persistence and keys | `src/config.py`, `src/blueprints/apikeys.py` | `test_config.py`, `test_dashboard.py` |
 | Calendars and images | `src/plugins/calendar/`, `src/utils/image_loader.py` | `test_calendar.py`, `test_image_loader.py` |
 
 Keep slow rendering and panel writes in the worker. Preserve the [manual refresh
-API](README.md#keep-a-calendar-on-screen), cached images and existing playlist settings.
+API](README.md#keep-a-calendar-on-screen), cached images and existing schedule and playlist settings.
 For plugins, read [Building plugins](docs/building_plugins.md).
 
 ## Review and handoff

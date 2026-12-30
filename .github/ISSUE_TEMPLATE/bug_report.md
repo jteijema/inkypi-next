@@ -36,4 +36,10 @@ Share only relevant, redacted lines from the [service logs](https://github.com/j
 If applicable, add screenshots to help explain your problem.
 
 **Additional context**
-Include the Pi and display model or say if you used `--dev`. For refresh bugs, include the timezone, playlist window, refresh interval and whether the update was manual or scheduled.
+Include the Pi and display model or say if you used `--dev`. For refresh bugs, tell us:
+
+- The frame’s time zone and whether the update was manual or automatic.
+- The default plugin and refresh interval.
+- For a weekly exception: the plugin, selected days, **All day** or start and end times, and refresh interval.
+
+If you still use playlists or hourly and daily entries, describe those settings instead.
