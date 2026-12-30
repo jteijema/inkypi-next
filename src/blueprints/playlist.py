@@ -1,6 +1,8 @@
 from flask import Blueprint, request, jsonify, current_app, render_template, redirect, url_for
 import re
+from uuid import uuid4
 from utils.time_utils import calculate_seconds
+from weekly_schedule import DAYS, check_exception, next_update
 import json
 from datetime import datetime, timedelta
 import pytz
@@ -19,7 +21,55 @@ def schedule_context(device):
     if zone not in pytz.all_timezones_set:
         return dict(zone=None, scheduled=manager.uses_schedule, upcoming=None)
     now = datetime.now(pytz.timezone(zone))
-    return dict(zone=zone, scheduled=manager.uses_schedule, upcoming=manager.next_entry(now), frame_now=now)
+    if manager.weekly_schedule:
+        when, rule = next_update(manager.weekly_schedule, now, device.get_config("last_weekly_check", None))
+        match = manager.resolve_item(rule["item"])
+        upcoming = (when, match[1]) if match else None
+    else:
+        upcoming = manager.next_entry(now)
+    return dict(zone=zone, scheduled=manager.uses_schedule, upcoming=upcoming, frame_now=now)
+
+
+def weekly_change(manager, form):
+    """Validate a whole replacement before changing the live schedule."""
+    action = form.get("action")
+    current = manager.weekly_schedule
+    exceptions = list(current["exceptions"]) if current else []
+    entry_id = form.get("exception")
+    if action != "default":
+        if not current:
+            raise ValueError("Set a default display before adding exceptions.")
+        if entry_id != "new" or action == "remove_exception":
+            index = next((i for i, rule in enumerate(exceptions) if rule["id"] == entry_id), None)
+            if index is None:
+                raise ValueError("This exception no longer exists.")
+        if action == "remove_exception":
+            exceptions.pop(index)
+            return dict(current, exceptions=exceptions)
+
+    plugin, _, name = form.get("item", "").partition(":")
+    if not manager.find_plugin(plugin, name):
+        raise ValueError("Choose a saved item.")
+    interval = form.get("interval", "")
+    if not re.fullmatch(r"[0-9]{1,4}", interval) or not 1 <= int(interval) <= 1440:
+        raise ValueError("Choose a refresh interval from 1 to 1440 minutes.")
+    rule = {"item": [plugin, name], "interval": int(interval)}
+    if action == "default":
+        return {"default": rule, "exceptions": exceptions}
+
+    days = form.getlist("days")
+    if any(not re.fullmatch("[0-6]", day) for day in days):
+        raise ValueError("Choose valid days of the week.")
+    rule.update(id=uuid4().hex if entry_id == "new" else entry_id,
+                days=sorted({int(day) for day in days}),
+                start=form.get("start", ""), end=form.get("end", ""))
+    check_exception(rule, exceptions)
+    if entry_id == "new":
+        exceptions.append(rule)
+    else:
+        exceptions[index] = rule
+    exceptions.sort(key=lambda r: (r["days"][0], r["start"]))
+    return dict(current, exceptions=exceptions)
 
 
 @playlist_bp.route("/schedule", methods=["GET", "POST"])
@@ -29,12 +79,29 @@ def schedule():
     items = [(group, item) for group in manager.playlists for item in group.plugins]
     entries = manager.schedule.copy()
     original = (request.form if request.method == "POST" else request.args).get("edit", "")
+    exception_id = (request.form if request.method == "POST" else request.args).get("exception")
     error = None
+    status = 400
     if request.method == "POST":
         form = request.form
         action = form.get("action")
         enable = manager.uses_schedule
-        if action == "activate":
+        if action in ("default", "exception", "remove_exception"):
+            try:
+                updated = weekly_change(manager, form)
+                device.write_config(weekly_schedule=updated)
+            except ValueError as exc:
+                error = str(exc)
+            except OSError:
+                logger.exception("Could not save display schedule")
+                error = "Couldn’t save the schedule. Check the frame’s storage and try again."
+                status = 500
+            else:
+                current_app.config["REFRESH_TASK"].signal_config_change()
+                return redirect(url_for("playlist.schedule"), code=303)
+        elif manager.weekly_schedule:
+            error = "A default display is already active. Reload the schedule to make changes."
+        elif action == "activate":
             if not entries:
                 error = "Add a time before activating the schedule."
             else:
@@ -66,9 +133,16 @@ def schedule():
             if enable:
                 current_app.config["REFRESH_TASK"].signal_config_change()
             return redirect(url_for("playlist.schedule"), code=303)
-    return render_template("schedule.html", items=items, entries=manager.schedule,
+    weekly = manager.weekly_schedule
+    editing = next((rule for rule in weekly["exceptions"] if rule["id"] == exception_id), None) if weekly else None
+    new_item = None
+    if "item" in request.args and not exception_id and "change" not in request.args:
+        plugin, _, name = request.args["item"].partition(":")
+        new_item = manager.find_plugin(plugin, name)
+    return render_template("schedule.html", items=items, entries=manager.schedule, weekly=weekly,
+                           days=DAYS, exception_id=exception_id, editing=editing, manager=manager, new_item=new_item,
                            edit=original if original in manager.schedule else "",
-                           error=error, **schedule_context(device)), 400 if error else 200
+                           error=error, **schedule_context(device)), status if error else 200
 
 
 @playlist_bp.route('/add_plugin', methods=['POST'])
@@ -143,7 +217,7 @@ def add_plugin():
 def playlists():
     device_config = current_app.config['DEVICE_CONFIG']
     playlist_manager = device_config.get_playlist_manager()
-    if playlist_manager.schedule_enabled:
+    if playlist_manager.schedule_enabled or playlist_manager.weekly_schedule:
         return redirect(url_for("playlist.schedule"))
     refresh_info = device_config.get_refresh_info()
     plugins_list = device_config.get_plugins()
@@ -238,8 +312,8 @@ def delete_playlist(playlist_name):
     if not playlist:
         return jsonify({"error": f"Playlist '{playlist_name}' does not exist"}), 400
 
-    if any([p.plugin_id, p.name] in playlist_manager.schedule.values() for p in playlist.plugins):
-        return jsonify(error="Remove the scheduled times for these items first."), 400
+    if any(playlist_manager.item_in_use(p.plugin_id, p.name) for p in playlist.plugins):
+        return jsonify(error="Change the schedule before deleting these items."), 400
     # Delete all images associated with plugin instances in this playlist
     from blueprints.plugin import _delete_plugin_instance_images
     for plugin_instance in playlist.plugins:

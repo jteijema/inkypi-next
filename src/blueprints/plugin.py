@@ -140,8 +140,8 @@ def delete_plugin_instance():
         if not plugin_instance_obj:
             return jsonify({"success": False, "message": "Plugin instance not found"}), 400
 
-        if [plugin_id, plugin_instance] in playlist_manager.schedule.values():
-            return jsonify(error="Remove this item’s scheduled times first."), 400
+        if playlist_manager.item_in_use(plugin_id, plugin_instance):
+            return jsonify(error="Change the schedule before deleting this item."), 400
         # Delete associated images before removing from playlist
         _delete_plugin_instance_images(device_config, plugin_instance_obj)
 

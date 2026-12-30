@@ -74,19 +74,30 @@ class PlaylistManager:
         # Keys are :MM (hourly) or HH:MM (daily); values identify saved items.
         self.schedule = {}
         self.schedule_enabled = False
+        self.weekly_schedule = None
 
     @property
     def uses_schedule(self):
-        return self.schedule_enabled or not any(p.plugins for p in self.playlists)
+        return self.weekly_schedule is not None or self.schedule_enabled or not any(p.plugins for p in self.playlists)
+
+    def item_in_use(self, plugin_id, name):
+        key = [plugin_id, name]
+        if self.weekly_schedule:
+            return (self.weekly_schedule["default"]["item"] == key or
+                    any(rule["item"] == key for rule in self.weekly_schedule["exceptions"]))
+        return key in self.schedule.values()
+
+    def resolve_item(self, key):
+        for playlist in self.playlists:
+            item = playlist.find_plugin(*key)
+            if item:
+                return playlist, item
 
     def scheduled_item(self, when):
         clock = when.strftime("%H:%M")
         key = self.schedule.get(clock) or self.schedule.get(clock[2:])
         if key:
-            for playlist in self.playlists:
-                item = playlist.find_plugin(*key)
-                if item:
-                    return playlist, item
+            return self.resolve_item(key)
 
     def next_entry(self, now):
         if not self.schedule:
@@ -110,11 +121,8 @@ class PlaylistManager:
 
     def find_plugin(self, plugin_id, instance):
         """Searches playlists to find a plugin with the given ID and instance."""
-        for playlist in self.playlists:
-            plugin = playlist.find_plugin(plugin_id, instance)
-            if plugin:
-                return plugin
-        return None
+        match = self.resolve_item((plugin_id, instance))
+        return match[1] if match else None
 
     def determine_active_playlist(self, current_datetime):
         """Determine the active playlist based on the current time."""
@@ -169,6 +177,7 @@ class PlaylistManager:
             "playlists": [p.to_dict() for p in self.playlists],
             "schedule": self.schedule,
             "schedule_enabled": self.schedule_enabled,
+            "weekly_schedule": self.weekly_schedule,
             "active_playlist": self.active_playlist
         }
 
@@ -180,6 +189,7 @@ class PlaylistManager:
         )
         manager.schedule = data.get("schedule", {})
         manager.schedule_enabled = data.get("schedule_enabled", False)
+        manager.weekly_schedule = data.get("weekly_schedule")
         return manager
 
     @staticmethod

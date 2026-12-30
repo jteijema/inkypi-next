@@ -30,7 +30,7 @@
     <p class="hint">Choose a plugin below to set up your frame.</p>
     {% endif %}
     {% if scheduled %}
-    <p class="hint"><a href="{{ url_for('playlist.schedule') }}">{% if upcoming %}Next: {{ upcoming[1].name }} · {{ upcoming[0].strftime('%a %H:%M') }} {{ zone }}{% else %}Set up a schedule{% endif %}</a></p>
+    <p class="hint"><a href="{{ url_for('playlist.schedule') }}">{% if not zone %}Schedule paused · Check time zone{% elif upcoming %}Next: {{ upcoming[1].name }} · {{ 'Due now' if upcoming[0] <= frame_now else upcoming[0].strftime('%a %H:%M') }} {{ zone }}{% else %}Set a default display{% endif %}</a></p>
     {% endif %}
     <div class="display-actions">
         {% if item %}

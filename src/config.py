@@ -68,20 +68,28 @@ class Config:
 
         return plugins_list
 
-    def write_config(self):
+    def write_config(self, *, weekly_schedule=None):
         """Updates the cached config from the model objects and writes to the config file."""
         logger.debug(f"Writing device config to {self.config_file}")
         # A failed write must leave the previous calendar and schedule readable.
         with self._write_lock:
-            self.update_value("playlist_config", self.playlist_manager.to_dict())
-            self.update_value("refresh_info", self.refresh_info.to_dict())
+            playlist_config = self.playlist_manager.to_dict()
+            if weekly_schedule is not None:
+                # Publish a new schedule to the worker only after the atomic save.
+                playlist_config.update(weekly_schedule=weekly_schedule, schedule={}, schedule_enabled=True)
+            updates = {"playlist_config": playlist_config, "refresh_info": self.refresh_info.to_dict()}
             directory = os.path.dirname(self.config_file)
             with tempfile.NamedTemporaryFile(mode="w", dir=directory, delete=False) as out:
                 try:
-                    json.dump(self.config, out, indent=4)
+                    json.dump({**self.config, **updates}, out, indent=4)
                     out.flush()
                     os.fsync(out.fileno())
                     os.replace(out.name, self.config_file)
+                    self.config.update(updates)
+                    if weekly_schedule is not None:
+                        self.playlist_manager.weekly_schedule = weekly_schedule
+                        self.playlist_manager.schedule = {}
+                        self.playlist_manager.schedule_enabled = True
                 finally:
                     if os.path.exists(out.name):
                         os.unlink(out.name)

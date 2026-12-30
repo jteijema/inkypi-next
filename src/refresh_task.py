@@ -11,6 +11,7 @@ from datetime import datetime
 from plugins.plugin_registry import get_plugin_instance
 from utils.image_utils import compute_image_hash, save_png
 from model import RefreshInfo, PlaylistManager
+from weekly_schedule import next_update
 from PIL import Image
 
 logger = logging.getLogger(__name__)
@@ -91,18 +92,30 @@ class RefreshTask:
                 request = self.manual_update_request
                 action = request[1] if request else None
                 scheduled_minute = None
+                weekly_check = None
                 if not request and manager.uses_schedule:
+                    changed = self._config_changed
                     self._config_changed = False
                     now = self._get_current_datetime()
                     minute = int(now.timestamp()) // 60
-                    if checked_minute == minute:
+                    if checked_minute == minute and not changed:
                         continue
                     checked_minute = minute
-                    match = manager.scheduled_item(now)
-                    if not match or self.device_config.get_config("last_schedule_minute", None) == minute:
+                    if manager.weekly_schedule:
+                        last = self.device_config.get_config("last_weekly_check", None)
+                        when, rule = next_update(manager.weekly_schedule, now, last)
+                        if when > now:
+                            continue
+                        match = manager.resolve_item(rule["item"])
+                        weekly_check = {"minute": minute, "rule": rule}
+                    else:
+                        match = manager.scheduled_item(now)
+                        if self.device_config.get_config("last_schedule_minute", None) == minute:
+                            continue
+                        scheduled_minute = minute
+                    if not match:
                         continue
                     action = PlaylistRefresh(*match, force=True)
-                    scheduled_minute = minute
                 self.busy = True
                 preview = request and isinstance(request[1], Preview)
                 if not preview:
@@ -114,7 +127,7 @@ class RefreshTask:
                 if preview:
                     self._render_preview(*request)
                 else:
-                    self._refresh(action, scheduled_minute)
+                    self._refresh(action, scheduled_minute, weekly_check)
             except Exception:
                 failed = True
                 if not preview:
@@ -131,10 +144,11 @@ class RefreshTask:
                         deadline = monotonic() + interval
                     self.condition.notify_all()
 
-    def _refresh(self, action, scheduled_minute=None):
+    def _refresh(self, action, scheduled_minute=None, weekly_check=None):
         latest = self.device_config.get_refresh_info()
         now = self._get_current_datetime()
-        if (action is None or scheduled_minute is not None) and self.device_config.get_config("log_system_stats"):
+        automatic = action is None or scheduled_minute is not None or weekly_check is not None
+        if automatic and self.device_config.get_config("log_system_stats"):
             self.log_system_stats()
         if action is None:
             playlist, item = self._determine_next_plugin(self.device_config.get_playlist_manager(), latest, now)
@@ -159,6 +173,8 @@ class RefreshTask:
         )
         if scheduled_minute is not None:
             self.device_config.update_value("last_schedule_minute", scheduled_minute)
+        if weekly_check is not None:
+            self.device_config.update_value("last_weekly_check", weekly_check)
         self.device_config.write_config()
         self.last_attempt_failed = False
 

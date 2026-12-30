@@ -1,0 +1,121 @@
+{% macro fields(rule, action) %}
+    {% set submitted = request.form.get('action') == action %}
+    {% set selected = request.form.get('item') if submitted else request.args.get('item', rule.item|join(':') if rule else '') %}
+    <div class="rule-fields">
+        <label>Show
+            <select name="item" required>
+                {% for group, item in items %}
+                {% set value = item.plugin_id ~ ':' ~ item.name %}
+                <option value="{{ value }}" {% if value == selected %}selected{% endif %}>{{ item.name }} · {{ item.plugin_id }}</option>
+                {% endfor %}
+            </select>
+        </label>
+        <label>Refresh every
+            <span class="interval">
+                <input type="number" name="interval" min="1" max="1440" required
+                       value="{{ request.form.get('interval') if submitted else (rule.interval if rule else 15) }}">
+                minutes
+            </span>
+        </label>
+    </div>
+{% endmacro %}
+
+{% macro item_name(rule) %}
+    <div class="item-name">
+        <img src="{{ url_for('plugin.image', plugin_id=rule.item[0], filename='icon.png') }}" width="30" height="30" alt="">
+        <div>
+            <strong>{{ rule.item[1] }}</strong>
+            <p class="hint">Every {{ rule.interval }} {{ 'minute' if rule.interval == 1 else 'minutes' }}</p>
+        </div>
+    </div>
+{% endmacro %}
+
+<section aria-labelledby="default-title">
+    <div class="section-title">
+        <h2 id="default-title">Default display</h2>
+        {% if weekly and not request.args.get('change') and request.form.get('action') != 'default' %}
+        <a class="quiet" href="{{ url_for('playlist.schedule', change='default') }}#default-title">Change default</a>
+        {% endif %}
+    </div>
+    {% if not items %}
+    <p class="hint">Choose a plugin, then select <strong>Save and schedule</strong> to set your default display.</p>
+    <a class="header-button" href="{{ url_for('main.main_page') }}#plugins">Choose a plugin</a>
+    {% elif not weekly or request.args.get('change') or request.form.get('action') == 'default' %}
+    <form method="post" class="rule-form" action="{{ url_for('playlist.schedule') }}">
+        {% if not weekly %}
+        <p class="hint">The frame shows this item whenever no exception is active.</p>
+        {% endif %}
+        {{ fields(weekly.default if weekly else none, 'default') }}
+        {% if not weekly and (entries or not scheduled) %}
+        <p class="hint">Setting a default {% if entries %}replaces the hourly and daily entries{% if not scheduled %} and stops playlist rotation{% endif %}{% else %}stops playlist rotation{% endif %}. Your saved items stay available.</p>
+        {% endif %}
+        <div class="actions">
+            <button class="header-button" name="action" value="default">{{ 'Save default' if weekly else 'Set default' }}</button>
+            {% if weekly %}<a class="quiet" href="{{ url_for('playlist.schedule') }}">Cancel</a>{% endif %}
+        </div>
+    </form>
+    {% else %}
+    {{ item_name(weekly.default) }}
+    {% endif %}
+</section>
+
+{% if weekly %}
+<section aria-labelledby="exceptions-title">
+    <div class="section-title">
+        <h2 id="exceptions-title">Weekly exceptions</h2>
+        {% if not editing and exception_id != 'new' %}
+        <a class="quiet" href="{{ url_for('playlist.schedule', exception='new') }}#exception">Add exception</a>
+        {% endif %}
+    </div>
+    {% if editing or exception_id == 'new' %}
+    {% set submitted = request.form.get('action') == 'exception' %}
+    <form id="exception" class="rule-form" method="post" action="{{ url_for('playlist.schedule') }}">
+        <input type="hidden" name="exception" value="{{ exception_id }}">
+        <h3>{{ 'Edit exception' if editing else 'New exception' }}</h3>
+        {{ fields(editing, 'exception') }}
+        <fieldset>
+            <legend>Starts on</legend>
+            <div class="day-picker">
+                {% for day in days %}
+                <label>
+                    <input type="checkbox" name="days" value="{{ loop.index0 }}"
+                        {% if (submitted and loop.index0|string in request.form.getlist('days')) or
+                              (not submitted and editing and loop.index0 in editing.days) %}checked{% endif %}>
+                    <span>{{ day }}</span>
+                </label>
+                {% endfor %}
+            </div>
+        </fieldset>
+        <div class="rule-fields">
+            <label>From
+                <input type="time" required name="start" value="{{ request.form.get('start') if submitted else (editing.start if editing else '07:00') }}">
+            </label>
+            <label>Until
+                <input type="time" required name="end" value="{{ request.form.get('end') if submitted else (editing.end if editing else '08:00') }}">
+            </label>
+        </div>
+        <p class="hint">An earlier end time means the following day. One exception can start as soon as another ends.</p>
+        <div class="actions">
+            <button class="header-button" name="action" value="exception">Save exception</button>
+            <a class="quiet" href="{{ url_for('playlist.schedule') }}">Cancel</a>
+        </div>
+    </form>
+    {% elif not weekly.exceptions %}
+    <p class="hint">Your default stays on all week. Add an exception to show something else for part of the day.</p>
+    {% endif %}
+    {% for rule in weekly.exceptions %}
+    <div class="line exception-row">
+        <div class="window">
+            <strong>{{ rule.start }}–{{ rule.end }}</strong>{% if rule.end < rule.start %} <small>next day</small>{% endif %}
+            <p class="hint">{% if rule.days|length == 7 %}Every day{% elif rule.days == [0,1,2,3,4] %}Mon–Fri{% elif rule.days == [5,6] %}Sat–Sun{% else %}{% for index in rule.days %}{{ days[index] }}{{ ', ' if not loop.last }}{% endfor %}{% endif %}</p>
+        </div>
+        {{ item_name(rule) }}
+        <form class="actions" method="post" action="{{ url_for('playlist.schedule') }}">
+            <input type="hidden" name="exception" value="{{ rule.id }}">
+            <a class="quiet" href="{{ url_for('playlist.schedule', exception=rule.id) }}#exception">Edit</a>
+            <button class="quiet danger" name="action" value="remove_exception">Remove</button>
+        </form>
+    </div>
+    {% endfor %}
+</section>
+{% endif %}

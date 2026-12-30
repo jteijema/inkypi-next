@@ -3,55 +3,42 @@
 <head>
     {% include 'head.html' %}
     <title>Schedule · InkyPi Next</title>
-    <style>
-        main { max-width: 800px; margin: auto; overflow-wrap:anywhere; }
-        h1 { font: 500 clamp(1.9rem, 4vw, 2.7rem)/1.1 Georgia, serif; letter-spacing:-.035em; }
-        main .header-button { padding:11px 18px; font-size:.93rem; font-weight:600; }
-        section { background:var(--bg-secondary); border:1px solid var(--border-color);
-                  border-radius:16px; margin:20px 0; padding:clamp(14px,3vw,26px); }
-        h2 { font-size:1.15rem; }
-        .line, .actions, #editor { display:flex; align-items:center; flex-wrap:wrap; gap:10px; }
-        .line { justify-content:space-between; padding:14px 0; border-bottom:1px solid var(--border-color); }
-        .line:last-child { padding-bottom:0; border:0; }
-        #editor { align-items:end; margin:16px 0; }
-        #editor label { flex:1 1 120px; min-width:0; font-size:.9rem; }
-        #editor label:first-of-type { flex-basis:190px; }
-        #editor select, #editor input { width:100%; height:44px; margin-top:5px; padding:6px;
-            border:1px solid var(--border-color); border-radius:8px; background:var(--input-bg); color:inherit; }
-        .when { font-variant-numeric:tabular-nums; min-width:145px; }
-        .line strong { flex:1 1 130px; }
-        main .hint { margin:6px 0; }
-    </style>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles/schedule.css', v=frame_version) }}">
 </head>
 <body>
 {% include 'navigation.html' %}
 <main>
     <h1>Schedule</h1>
-    {% if not scheduled %}
-    <section>
-        <h2>Playlists are still running</h2>
-        <p class="hint">Build your schedule below. Activating it stops playlist rotation and keeps your saved items.</p>
-        <div class="actions">
-            {% if entries %}
-            <form method="post" action="{{ url_for('playlist.schedule') }}">
-                <button class="header-button" name="action" value="activate">Activate schedule</button>
-            </form>
-            {% endif %}
-            <a class="quiet" href="{{ url_for('playlist.playlists') }}">Manage playlists</a>
-        </div>
-    </section>
-    {% endif %}
     {% if not zone %}
     <p role="alert">Schedule paused. <a href="{{ url_for('settings.settings_page') }}">Choose a valid time zone in Settings.</a></p>
     {% elif upcoming %}
     <p id="next" data-delay="{{ ((upcoming[0].timestamp() - frame_now.timestamp()) * 1000)|int }}"><strong>{{ 'Next' if scheduled else 'Preview' }}: {{ upcoming[1].name }}</strong>
-        · <time datetime="{{ upcoming[0].isoformat() }}">{{ upcoming[0].strftime('%a %H:%M') }}</time> · {{ zone }}</p>
+        · <time datetime="{{ upcoming[0].isoformat() }}">{{ 'Due now' if upcoming[0] <= frame_now else upcoming[0].strftime('%a %H:%M') }}</time> · {{ zone }}</p>
     {% else %}
-    <p class="hint">No times set. The frame uses {{ zone }}.</p>
+    <p class="hint">The frame uses {{ zone }}.</p>
+    {% endif %}
+    {% if not scheduled %}
+    <p class="hint">Playlists are still running. <a href="{{ url_for('playlist.playlists') }}">Manage playlists</a></p>
     {% endif %}
     {% if error %}<p role="alert" class="danger">{{ error }}</p>{% endif %}
-    {% if items %}
+    {% if weekly and new_item %}
+    <div class="actions saved-notice">
+        <strong>Saved {{ new_item.name }}.</strong>
+        <a class="quiet" href="{{ url_for('playlist.schedule', change='default', item=request.args.item) }}#default-title">Use as default</a>
+        <a class="quiet" href="{{ url_for('playlist.schedule', exception='new', item=request.args.item) }}#exception">Use in an exception</a>
+    </div>
+    {% endif %}
+    {% include 'weekly_schedule.html' %}
+    {% if entries and not weekly %}
     <section>
+        <div class="section-title">
+            <h2>{{ 'Hourly and daily entries' if scheduled else 'Draft schedule' }}</h2>
+            {% if not scheduled %}
+            <form method="post" action="{{ url_for('playlist.schedule') }}">
+                <button class="header-button" name="action" value="activate">Activate schedule</button>
+            </form>
+            {% endif %}
+        </div>
         {% for slot, key in entries.items() %}
         <div class="line">
             <span class="when">{{ 'Every hour at' if slot.startswith(':') else 'Daily at' }} {{ slot }}</span>
@@ -97,27 +84,27 @@
         <p class="hint">Each time fetches fresh content. If two entries coincide, the daily entry wins for that minute.</p>
     </section>
     {% endif %}
+    {% if items %}
     <section>
-        <div class="actions">
+        <div class="section-title">
             <h2>Saved items</h2>
             <a class="quiet" href="{{ url_for('main.main_page') }}#plugins">Choose a plugin</a>
         </div>
         {% for group, item in items %}
         <div class="line" data-playlist="{{ group.name }}" data-plugin="{{ item.plugin_id }}" data-item="{{ item.name }}">
-            <strong>{{ item.name }} <small class="hint">{{ item.plugin_id }}</small></strong>
+            <strong>{{ item.name }} <small class="hint">· {{ item.plugin_id }}</small></strong>
             <div class="actions">
                 <a class="quiet" href="{{ url_for('plugin.plugin_page', plugin_id=item.plugin_id, instance=item.name) }}">Edit item</a>
                 <button class="quiet" data-render data-action="show">Show now</button>
-                {% if scheduled and [item.plugin_id, item.name] not in entries.values() %}
+                {% if scheduled and not manager.item_in_use(item.plugin_id, item.name) %}
                 <button class="quiet danger" data-action="delete">Delete item</button>
                 {% endif %}
             </div>
         </div>
-        {% else %}
-        <p class="hint">Choose a plugin and select <strong>Save and schedule</strong> to add your first item.</p>
         {% endfor %}
         <p role="status" id="feedback"></p>
     </section>
+    {% endif %}
 </main>
 <script>
     const form = document.querySelector('#editor');
@@ -139,13 +126,13 @@
             const doc = new DOMParser().parseFromString(await page.text(), 'text/html');
             const next = doc.querySelector('#next');
             document.querySelector('#next').replaceWith(next || 'No times set.');
-            if (next) setTimeout(updateNext, Number(next.dataset.delay) + 1000);
+            if (next) setTimeout(updateNext, Math.max(10000, Number(next.dataset.delay) + 1000));
         } catch {
             setTimeout(updateNext, 30000);
         }
     }
     const next = document.querySelector('#next');
-    if (next) setTimeout(updateNext, Number(next.dataset.delay) + 1000);
+    if (next) setTimeout(updateNext, Math.max(3000, Number(next.dataset.delay) + 1000));
     const feedback = document.querySelector('#feedback');
     document.querySelectorAll('[data-action]').forEach(button => button.onclick = async () => {
         const {playlist, plugin, item} = button.closest('.line').dataset;
